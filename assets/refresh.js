@@ -37,6 +37,18 @@
 
   /* ---------- 상태 표시 ---------- */
   var stTimer = 0;
+  function log(msg) {
+    try {
+      var el = $("ctLog");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "ctLog";
+        el.style.display = "none";
+        document.body.appendChild(el);
+      }
+      el.textContent += String(msg) + "\n";
+    } catch (e) { /* ignore */ }
+  }
   function status(text, running) {
     var el = $("ctSt");
     if (!el) return;
@@ -93,17 +105,20 @@
         w = new Worker("assets/stockfish.js");
       } catch (e) { ready = null; reject(e); return; }
       w.onmessage = onMessage;
-      w.onerror = function () { /* 404·실행 실패는 waitLine 타임아웃으로 드러난다 */ };
+      w.onerror = function (e) { log("worker error: " + (e && e.message)); };
       worker = w;
+      log("boot: worker created");
       var p = waitLine(function (s) { return s.indexOf("uciok") === 0; }, 20000);
       w.postMessage("uci");
       p.then(function () {
+        log("boot: uciok");
         w.postMessage("setoption name Hash value 32");
         w.postMessage("setoption name Threads value 1");
         var r = waitLine(function (s) { return s.indexOf("readyok") === 0; }, 10000);
         w.postMessage("isready");
         return r;
       }).then(function () { resolve(w); }).catch(function (e) {
+        log("boot failed: " + (e && e.message));
         ready = null;
         try { w.terminate(); } catch (_) {}
         worker = null;
@@ -438,9 +453,11 @@
   /* ---------- 한 경기 분석 ---------- */
   function analyse(g, meta, onProg) {
     var sans = pgnMoves(g.pgn);
+    log("analyse " + meta.oppName + ": pgn " + String(g.pgn || "").length + " chars, " + sans.length + " moves");
     if (sans.length < 8) return Promise.resolve(null);
     var rp = replay(sans);
     var plies = rp.plies;
+    log("  replay " + plies.length + " plies, mate=" + rp.mate + ", last=" + (plies.length ? plies[plies.length - 1].san : "-"));
     if (plies.length < 8) return Promise.resolve(null);
 
     var cands = plies.filter(function (p) {
@@ -471,12 +488,14 @@
               loss: (before - after) * sign,
               replyBest: ra.best
             });
+            log("  ply " + p.ply + " " + p.san + " best=" + rb.best + " cp=" + rb.cp + "/" + rb.mate + " loss=" + Math.round((before - after) * sign));
           });
         });
       });
     });
 
     return chain.then(function () {
+      log("  screened " + res.length + "/" + cands.length);
       var blunders = res.filter(function (x) { return x.loss >= 90; })
         .sort(function (a, b) { return b.loss - a.loss; }).slice(0, 2);
       var picks = blunders.slice();
@@ -501,6 +520,7 @@
         });
       });
       return dchain.then(function () {
+        log("  puzzles " + out.length);
         return out.length ? { puzzles: out, plies: plies.length, mate: rp.mate } : null;
       });
     });
@@ -509,6 +529,7 @@
   /* ---------- 갱신 실행 ---------- */
   function run() {
     if (busy) return Promise.resolve();
+    try { var lg = $("ctLog"); if (lg) lg.textContent = ""; } catch (e) {}
     var btn = $("ctBtn");
     busy = true;
     if (btn) { btn.disabled = true; btn.classList.add("spin"); }
@@ -525,7 +546,9 @@
       chain = chain.then(function () {
         return latestMonth(pl.user).then(function (m) {
           if (!seenAll[pl.k]) seenAll[pl.k] = {};
+          log("player " + pl.k + ": api " + m.games.length + " games (" + (m.url || "-") + ")");
           var fresh = pickNew(pl.k, m.games, seenAll[pl.k], seenAll[pl.k]);
+          log("  fresh " + fresh.length);
           if (fresh.length > MAXNEW) {
             skipped += fresh.length - MAXNEW;
             fresh = fresh.slice(fresh.length - MAXNEW);
@@ -548,8 +571,9 @@
                   status(pl.nm + " 분석 중 " + i + "/" + n + " …", true);
                 });
               }).then(function (out) {
-                if (!out || !out.puzzles.length) { failed++; return; }
+                if (!out || !out.puzzles.length) { failed++; log("no puzzles: " + meta.oppName); return; }
                 var obj = gameObj(meta, out.puzzles, out.plies, out.mate);
+                log("added " + pl.nm + " #" + obj.id + " " + obj.P.length + " puzzles");
                 var arr = [obj].concat(data[pl.k] || []);
                 data[pl.k] = arr.slice(0, MAXG);
                 seenAll[pl.k][g.end_time] = 1;
@@ -562,6 +586,7 @@
           return pchain;
         }).catch(function (e) {
           console.warn("[체스삼총사] " + pl.user + " 확인 실패", e);
+          log("player fail " + pl.user + ": " + (e && e.message));
           failed++;
         });
       });
@@ -627,5 +652,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.CTRefresh = { run: run, restore: restore, status: status };
+  window.CTRefresh = { run: run, restore: restore, status: status, log: log };
 })();
