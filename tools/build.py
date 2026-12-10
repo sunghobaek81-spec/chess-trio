@@ -98,12 +98,12 @@ window.CTApp={
   get own(){return OWN},
   get games(){return GAMES},
   rerender(){GAMES=DATA[OWN].slice(0,20);gi=0;loadST();useGame(0);load(0,false);showWho()},
-  select(k){if(!DATA[k])return;OWN=k;GAMES=DATA[k].slice(0,20);gi=0;loadST();useGame(0);load(0,false);showWho()}
+  select(k){if(!DATA[k])return;WHO=k;OWN=k;GAMES=DATA[k].slice(0,20);gi=0;loadST();useGame(0);load(0,false);showWho()}
 };
 }
 </script>
-<script src="assets/chess.min.js?v=5"></script>
-<script src="assets/refresh.js?v=5"></script>""",
+<script src="assets/chess.min.js?v=6"></script>
+<script src="assets/refresh.js?v=6"></script>""",
     "bridge + scripts",
 )
 
