@@ -11,8 +11,8 @@
     { k: "gunwoo", nm: "건우", user: "isunyou9" },
     { k: "seongho", nm: "성호", user: "bsh1668" }
   ];
-  var KEY_GAMES = "ct-games-v1";
-  var KEY_SEEN = "ct-seen-v1";
+  var KEY_GAMES = "ct-games-v2";
+  var KEY_SEEN = "ct-seen-v2";
   var MAXG = 20;       // 선수별로 유지하는 경기 수
   var MAXNEW = 3;      // 한 번에 분석할 새 경기 수(선수별)
   var MS1 = 160;       // 후보 훑기(ms/국면)
@@ -66,7 +66,7 @@
   function onMessage(e) {
     var s = typeof e.data === "string" ? e.data : (e.data && e.data.data) || "";
     if (!s) return;
-    if (rawCount < 60) { rawCount++; log("msg " + rawCount + ": " + s.slice(0, 90)); }
+    if (rawCount < 10) { rawCount++; log("msg " + rawCount + ": " + s.slice(0, 90)); }
     for (var i = 0; i < waiters.length; i++) {
       if (waiters[i].test(s)) {
         var w = waiters.splice(i, 1)[0];
@@ -303,12 +303,12 @@
   /* ---------- 새 경기 가려내기 ---------- */
   function pickNew(pk, games, seen, skip) {
     var data = app().data[pk] || [];
-    var have = {}, oldest = null;
+    var have = {}, newest = null;
     data.forEach(function (g) {
       var k = String(g.d || "") + "|" + String(g.op || "").toLowerCase();
       have[k] = (have[k] || 0) + 1;
       var n = mdNum(g.d);
-      if (oldest === null || n < oldest) oldest = n;
+      if (newest === null || n > newest) newest = n;
     });
     var asc = games.slice().sort(function (a, b) { return a.end_time - b.end_time; });
     var cnt = {}, fresh = [];
@@ -320,7 +320,8 @@
       cnt[k2] = (cnt[k2] || 0) + 1;
       var known = !!skip[g.end_time];
       var countOk = cnt[k2] <= (have[k2] || 0);
-      var older = oldest !== null && mdNum(mdKey(g.end_time)) < oldest;
+      // 이미 앱에 있는 가장 최근 경기보다 오래된 경기는 '새 경기'가 아니다
+      var older = newest !== null && mdNum(mdKey(g.end_time)) < newest;
       if (known || countOk || older) { skip[g.end_time] = 1; continue; }
       fresh.push(g);
     }
@@ -350,13 +351,13 @@
 
   function titleFor(feat, loss) {
     if (feat.mate) return "한 수 체크메이트";
-    if (feat.cap && PVAL[feat.cap.type] >= 5) return "공짜 퀸";
+    if (feat.cap && feat.cap.type === "q") return "공짜 퀸";
     if (feat.cap && PVAL[feat.cap.type] >= 3) return "공짜 말";
     if (feat.cap && PVAL[feat.cap.type] === 1) return "공짜 폰";
     if (feat.check) return "체크로 공격";
     if (feat.castle) return "킹을 안전하게";
     if (loss < 40) return "잘 둔 장면";
-    return "최선의 수";
+    return "더 좋은 수";
   }
 
   function buildPuzzle(x, deep, meta, plies, pk) {
@@ -392,7 +393,7 @@
       else xText += "최선은 " + bestSan + part(bestSan, "이었어요", "였어요") + ".";
       if (x.replyBest) {
         var rs = sanOf(fenAfter(p.before, p.uci) || p.before, x.replyBest);
-        if (rs && x.loss >= 250) xText += " 그대로 두면 상대의 " + rs + "가 아팠어요.";
+        if (rs && x.loss >= 250) xText += " 그대로 두면 상대의 " + rs + " 수가 아팠어요.";
       }
     }
 
@@ -426,9 +427,10 @@
     var colorName = function (c) { return c === "w" ? "백" : "흑"; };
     var oppCol = opp(meta.color);
     var res = resultWord(meta.me.result);
+    var resKo = res === "무" ? "무승부" : res;
     var note = meta.oppName + "(" + colorName(oppCol) + ") vs " + meta.pl.nm + "(" +
-      colorName(meta.color) + ") · " + meta.tc + " · " + plies + "수 " +
-      (mate ? "체크메이트로 " : "") + res + ". " +
+      colorName(meta.color) + ") · " + meta.tc + " · " + plies + "수 만에 " +
+      (mate ? "체크메이트로 " : "") + resKo + ". " +
       (puzzles.every(function (p) { return p.t.indexOf("잘 둔") >= 0 || p.t === "공짜 퀸" || p.t === "공짜 말" || p.t === "공짜 폰" || p.t === "한 수 체크메이트"; })
         ? "잘 둔 장면 " + puzzles.length + "개를 골랐어요."
         : "엔진이 찾은 장면 " + puzzles.length + "개예요.");
@@ -493,17 +495,25 @@
 
     return chain.then(function () {
       log("  screened " + res.length + "/" + cands.length);
-      var blunders = res.filter(function (x) { return x.loss >= 90; })
-        .sort(function (a, b) { return b.loss - a.loss; }).slice(0, 2);
+      var tact = function (x) {
+        var f = featOf(x.p.before, x.best);
+        return f.mate || f.check || (f.cap && PVAL[f.cap.type] >= 3);
+      };
+      var blunders = res.filter(function (x) {
+        return (tact(x) && x.loss >= 120) || x.loss >= 250;
+      }).sort(function (a, b) { return b.loss - a.loss; }).slice(0, 2);
       var picks = blunders.slice();
       if (picks.length < 2) {
         var used = {};
         picks.forEach(function (x) { used[x.p.ply] = 1; });
-        var goods = res.filter(function (x) { return x.loss < 40 && x.score >= 0 && !used[x.p.ply]; })
-          .sort(function (a, b) { return b.score - a.score; });
+        var goods = res.filter(function (x) {
+          return x.loss < 40 && x.score >= 0 && !used[x.p.ply] && tact(x);
+        }).sort(function (a, b) { return b.score - a.score; });
         while (picks.length < 2 && goods.length) picks.push(goods.shift());
       }
-      if (!picks.length) picks = res.slice(0, 1);
+      if (!picks.length) {
+        res.slice().sort(function (a, b) { return a.loss - b.loss; }).slice(0, 2).forEach(function (x) { picks.push(x); });
+      }
       picks.sort(function (a, b) { return a.p.ply - b.p.ply; });
 
       var out = [], dchain = Promise.resolve();
@@ -534,6 +544,7 @@
     var data = app().data;
     var seenAll = loadJSON(KEY_SEEN, {});
     var added = 0, skipped = 0, failed = 0;
+    var perPlayer = {}, firstWithNew = null;
 
     status("체스닷컴에서 새 경기를 확인하는 중…", true);
     var engineP = boot();
@@ -550,7 +561,8 @@
             skipped += fresh.length - MAXNEW;
             fresh = fresh.slice(fresh.length - MAXNEW);
           }
-          var list = fresh.slice().reverse(); // 최신 경기부터
+          var list = fresh.slice().reverse(); // 최신 경기부터 분석
+          var done = [];
           var pchain = Promise.resolve();
           list.forEach(function (g) {
             pchain = pchain.then(function () {
@@ -569,18 +581,28 @@
                 });
               }).then(function (out) {
                 if (!out || !out.puzzles.length) { failed++; log("no puzzles: " + meta.oppName); return; }
-                var obj = gameObj(meta, out.puzzles, out.plies, out.mate);
-                log("added " + pl.nm + " #" + obj.id + " " + obj.P.length + " puzzles");
-                var arr = [obj].concat(data[pl.k] || []);
-                data[pl.k] = arr.slice(0, MAXG);
-                seenAll[pl.k][g.end_time] = 1;
-                added++;
-                saveAll();
-                try { app().rerender(); } catch (e) {}
+                done.push({ meta: meta, out: out, end: meta.end });
               });
             });
           });
-          return pchain;
+          // 날짜 순으로 id를 매겨 최신 경기가 가장 큰 번호를 갖게 한다
+          return pchain.then(function () {
+            done.sort(function (a, b) { return a.end - b.end; });
+            done.forEach(function (d) {
+              var obj = gameObj(d.meta, d.out.puzzles, d.out.plies, d.out.mate);
+              var arr = [obj].concat(data[pl.k] || []);
+              data[pl.k] = arr.slice(0, MAXG);
+              seenAll[pl.k][d.end] = 1;
+              added++;
+              log("added " + pl.nm + " #" + obj.id + " " + obj.P.length + " puzzles");
+            });
+            if (done.length) {
+              perPlayer[pl.k] = done.length;
+              if (!firstWithNew) firstWithNew = pl.k;
+              saveAll();
+              try { app().rerender(); } catch (e) {}
+            }
+          });
         }).catch(function (e) {
           console.warn("[체스삼총사] " + pl.user + " 확인 실패", e);
           log("player fail " + pl.user + ": " + (e && e.message));
@@ -592,6 +614,11 @@
     return chain.then(function () {
       saveJSON(KEY_SEEN, seenAll);
       if (added) {
+        // 새 경기가 들어온 선수 화면으로 바꿔 준다
+        try {
+          var own = app().own;
+          if (firstWithNew && !perPlayer[own] && app().select) app().select(firstWithNew);
+        } catch (e) {}
         status("새 경기 " + added + "건 추가됨" + (skipped ? " · " + skipped + "건은 다음에" : ""), false);
       } else if (failed) {
         status("새 경기를 분석하지 못했어요. 다시 시도해 주세요.", false);
