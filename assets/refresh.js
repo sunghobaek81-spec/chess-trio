@@ -15,8 +15,8 @@
   var KEY_SEEN = "ct-seen-v2";
   var MAXG = 20;       // 선수별로 유지하는 경기 수
   var MAXNEW = 3;      // 한 번에 분석할 새 경기 수(선수별)
-  var MS1 = 160;       // 후보 훑기(ms/국면)
-  var MS2 = 800;       // 정답 수 심층 분석
+  var MS1 = 250;       // 후보 훑기(ms/국면)
+  var MS2 = 900;       // 정답 수 심층 분석
   var MATE = 10000;
 
   var PNAME = { p: "폰", n: "나이트", b: "비숍", r: "룩", q: "퀸", k: "킹" };
@@ -391,9 +391,15 @@
       else if (feat.cap && PVAL[feat.cap.type] >= 3)
         xText += bestSan + "로 상대 " + PNAME[feat.cap.type] + part(PNAME[feat.cap.type], "을", "를") + " 잡는 게 훨씬 좋았어요.";
       else xText += "최선은 " + bestSan + part(bestSan, "이었어요", "였어요") + ".";
-      if (x.replyBest) {
-        var rs = sanOf(fenAfter(p.before, p.uci) || p.before, x.replyBest);
-        if (rs && x.loss >= 250) xText += " 그대로 두면 상대의 " + rs + " 수가 아팠어요.";
+      if (x.replyBest && x.loss >= 250) {
+        var af2 = fenAfter(p.before, p.uci);
+        var rf = af2 ? featOf(af2, x.replyBest) : null;
+        var rs = af2 ? sanOf(af2, x.replyBest) : null;
+        if (rs && rf && rf.cap && PVAL[rf.cap.type] >= 3)
+          xText += " 그대로 두면 상대의 " + rs + "로 " + PNAME[rf.cap.type] +
+            part(PNAME[rf.cap.type], "을", "를") + " 잃을 수 있었어요.";
+        else if (rs && rf && rf.mate)
+          xText += " 그대로 두면 상대의 " + rs + " 체크메이트를 막기 어려웠어요.";
       }
     }
 

@@ -106,8 +106,8 @@ window.CTApp={
 };
 }
 </script>
-<script src="assets/chess.min.js?v=7"></script>
-<script src="assets/refresh.js?v=7"></script>""",
+<script src="assets/chess.min.js?v=8"></script>
+<script src="assets/refresh.js?v=8"></script>""",
     "bridge + scripts",
 )
 
