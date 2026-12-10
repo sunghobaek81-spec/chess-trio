@@ -650,7 +650,8 @@
       (app().data[pl.k] || []).forEach(function (g) { have[g.id] = 1; });
       var add = arr.filter(function (g) { return g && g.P && g.P.length && !have[g.id]; });
       if (add.length) {
-        app().data[pl.k] = add.concat(app().data[pl.k] || []).sort(function (a, b) { return b.id - a.id; });
+        app().data[pl.k] = add.concat(app().data[pl.k] || [])
+          .sort(function (a, b) { return b.id - a.id; }).slice(0, MAXG);
         n += add.length;
       }
     });
