@@ -61,11 +61,12 @@
   }
 
   /* ---------- Stockfish 작업자 ---------- */
-  var worker = null, ready = null, active = null, waiters = [];
+  var worker = null, ready = null, active = null, waiters = [], rawCount = 0;
 
   function onMessage(e) {
     var s = typeof e.data === "string" ? e.data : (e.data && e.data.data) || "";
     if (!s) return;
+    if (rawCount < 60) { rawCount++; log("msg " + rawCount + ": " + s.slice(0, 90)); }
     for (var i = 0; i < waiters.length; i++) {
       if (waiters[i].test(s)) {
         var w = waiters.splice(i, 1)[0];
@@ -112,12 +113,8 @@
       w.postMessage("uci");
       p.then(function () {
         log("boot: uciok");
-        w.postMessage("setoption name Hash value 32");
-        w.postMessage("setoption name Threads value 1");
-        var r = waitLine(function (s) { return s.indexOf("readyok") === 0; }, 10000);
-        w.postMessage("isready");
-        return r;
-      }).then(function () { resolve(w); }).catch(function (e) {
+        resolve(w);
+      }).catch(function (e) {
         log("boot failed: " + (e && e.message));
         ready = null;
         try { w.terminate(); } catch (_) {}
