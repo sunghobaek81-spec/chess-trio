@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체스삼총사</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="체스삼총사">
+<meta name="theme-color" content="#312e2b">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="claude:search" content="체스삼총사는 한 선수의 최근 체스 경기에서 뽑은 퍼즐을 판에서 직접 두어 풀고 바로 채점받는 앱입니다. 어두운 화면에 초록 체스판, 번호 버튼으로 경기를 고르고, 정답이면 색종이 효과가 납니다. 학생별로 푼 문제를 모아 보는 선생님 화면이 있습니다.">
+<style>
+/* VOICE: 온라인 체스 사이트처럼 어둡고 차분하며 판이 주인공
+   IDEA: 퍼즐 화면 — 왼쪽 초록 판, 오른쪽 어두운 사이드 패널
+   PICTURE: 크게 그린 초록·연두 체스판
+   COLOUR and TYPE: 숯회색 바탕, 초록 버튼 #81b64c, 노란 하이라이트 / Noto Sans KR 굵게
+   LAYOUT: 판과 패널 나란히, 760px 아래는 판 위·패널 아래 */
+:root{color-scheme:dark;--bg:#312e2b;--bar:#272522;--panel:#262421;--panel2:#1f1e1b;--line:#3c3a37;--ink:#fff;--mute:#a7a6a2;--lt:#ebecd0;--dk:#739552;--hl-l:#f5f682;--hl-d:#b9ca43;--green:#81b64c;--green-d:#45753c;--red:#e02828;--ok:#81b64c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.1;font-weight:800;text-wrap:balance}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:0;padding:0 16px;font-weight:700}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--bar);padding:10px max(3vw,14px);display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #1a1917}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--green);font-style:normal;font-size:24px;color:#fff;box-shadow:0 3px 0 var(--green-d)}
+.tally{display:flex;gap:16px;font-size:13px;color:var(--mute)}
+.tally b{color:#fff;font-size:17px;margin-right:3px}
+.tally .o b{color:var(--ok)}.tally .x b{color:#ff6b5b}
+</style>
+<div class="top">
+  <div class="logo"><i>♞</i><span class="lt">체스삼총사</span><small class="ver" id="ver"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.8"/><line x1="7" y1="12.2" x2="9" y2="12.2" stroke-linecap="round"/></svg>v2.0</small><button class="ctb" id="ctBtn" type="button" aria-label="체스닷컴에서 새 경기 받아 갱신" title="데이터 갱신">🔄</button></div>
+  <div class="kids" id="kids" role="group" aria-label="누가 풀고 있나요"><button type="button" data-k="seoa">서아</button><button type="button" data-k="gunwoo">건우</button><button type="button" data-k="seongho">성호</button></div>
+  <button id="tB" type="button" class="tbtn" hidden>선생님</button>
+</div>
+<div id="ctSt" hidden aria-live="polite"></div>
+
+<style>
+main{max-width:1180px;margin:0 auto;padding:clamp(12px,2.4vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:clamp(14px,2vw,24px);align-items:start}
+.bwrap{max-width:min(100%,calc(100vh - 175px));width:100%;justify-self:center;position:relative}
+.bwrap.win #board{animation:glow 1.1s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(129,182,76,.95),0 6px 20px rgba(0,0,0,.45)}100%{box-shadow:0 0 0 22px rgba(129,182,76,0),0 6px 20px rgba(0,0,0,.45)}}
+#stamp{position:absolute;left:50%;top:50%;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 26px;border-radius:18px;background:rgba(38,36,33,.92);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translate(-50%,-50%) scale(0);opacity:0;text-align:center}
+#stamp svg{width:64px;height:64px}
+#stamp b{font-size:clamp(22px,4vw,34px);font-weight:800;color:#a3d468}
+#stamp span{font-size:14px;color:#dcdad5}
+#stamp.show{animation:pop 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.12) rotate(3deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{transform:translate(-50%,-55%) scale(1);opacity:0}}
+#stamp.big.show{animation-duration:2.6s}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;container-type:inline-size;border-radius:4px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.sq{position:relative;display:grid;place-items:stretch;border:0;padding:0;min-height:0;border-radius:0;font-size:10.6cqw;line-height:1;font-weight:400}
+.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
+.sq.l.s,.sq.l.last{background:var(--hl-l)}.sq.d.s,.sq.d.last{background:var(--hl-d)}
+.sq.mv{z-index:5}
+#ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%) scale(1.12);filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.sq .pc.lift{opacity:.35}
+.sq.wr::before{content:"";position:absolute;inset:0;background:rgba(224,40,40,.45)}
+.sq.bad{animation:shake .35s}
+.sq.bad::after{content:"";position:absolute;inset:0;background:rgba(224,40,40,.55)}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.pc{position:relative;z-index:1;width:100%;height:100%;background-size:100% 100%;pointer-events:none;filter:drop-shadow(0 .4cqw 0 rgba(0,0,0,.18))}
+.turn .pc{width:32px;height:32px;filter:none}
+.wp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.wb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==')}
+.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')}
+.wr{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.wq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=')}
+.wk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==')}
+.bp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+.bb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+')}
+.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==')}
+.br{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+.bq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+')}
+.bk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4=')}
+.cr{position:absolute;font:800 max(10px,2.3cqw)/1 -apple-system,"Apple SD Gothic Neo",system-ui,sans-serif}
+.cr.f{right:4%;bottom:3%}.cr.r{left:4%;top:4%}
+.sq.l .cr{color:var(--dk)}.sq.d .cr{color:var(--lt)}
+
+.panel{background:var(--panel);border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.ph{display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--panel2)}
+.turn{width:38px;height:38px;border-radius:6px;flex:none;display:grid;place-items:center;font-size:26px;line-height:1}
+.turn.w{background:#ebecd0}.turn.b{background:#739552}
+.ph h2{font-size:20px}
+.ph p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.pb{padding:16px 18px}
+.gm{margin:0 0 6px;font-size:13px;color:var(--green);font-weight:700;overflow-wrap:anywhere}
+#title{font-size:17px;font-weight:800;margin:0 0 4px}
+.goal{color:var(--mute);margin:0 0 12px}
+#msg{border-radius:6px;padding:12px 14px;font-weight:700;background:#3a3835;min-height:48px}
+#msg.ok{background:var(--green);color:#fff}#msg.no{background:#5a2320;color:#ffd5cf}
+#exp{margin-top:10px;padding:12px 14px;border-radius:6px;background:#2f3a26;color:#dfeccc;display:none}#exp p{margin:4px 0 0}#exp b{color:#fff}
+#hint{margin-top:10px;padding:12px 14px;border-radius:6px;background:#3d3a26;color:#f3eeb7;display:none}
+.moves{margin-top:10px;color:var(--mute);font-size:13px;min-height:20px}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 18px}
+.b2{background:#3c3a37;color:#e6e5e2;box-shadow:0 3px 0 #1e1d1b;font-size:14px;padding:0 8px}
+.b2:hover{background:#4a4845}
+.b1{grid-column:1/-1;background:var(--green);color:#fff;font-size:19px;min-height:56px;box-shadow:0 5px 0 var(--green-d);margin:10px 0 18px}
+.b1:hover{background:#95c95d}
+.b1:active,.b2:active{transform:translateY(3px);box-shadow:none}
+
+.sh{padding:14px 18px;border-top:1px solid var(--line)}
+.sh h3{margin:0 0 10px;font-size:14px;color:var(--mute);font-weight:700}
+#chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{min-height:44px;padding:0;border-radius:6px;background:#3c3a37;color:#e6e5e2;display:grid;place-items:center;font-size:15px;position:relative}
+.chip.on{box-shadow:inset 0 0 0 2px #fff}
+.chip.ok{background:var(--green)}.chip.no{background:#c33b2f}
+.chip small{position:absolute;top:2px;right:4px;font-size:10px;opacity:.85}
+#grade{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:12px 14px;background:var(--panel2);border-radius:6px}
+#gScore{font-size:28px;font-weight:800}
+#gText{color:var(--mute);font-size:13px;display:block}
+#bReset{background:transparent;color:var(--mute);font-size:13px;padding:0 6px;text-decoration:underline}
+.note{color:#7d7c78;font-size:13px;margin:10px 0 0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.bwrap{max-width:100%}}
+</style>
+<style>
+.gbar{max-width:1180px;margin:0 auto;padding:16px max(3vw,12px) 0}
+.gbar h2{font-size:15px;color:var(--mute);font-weight:700;margin:0 0 10px}
+.otabs{display:flex;gap:0;border-bottom:2px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.otabs button{flex:none;min-height:44px;padding:0 16px;background:transparent;color:var(--mute);border-radius:0;border-bottom:3px solid transparent;margin-bottom:-2px;font-size:15px}
+.otabs button.on{color:#fff;border-bottom-color:var(--green)}
+.otabs button small{font-size:12px;font-weight:400;color:var(--mute);margin-left:4px}
+.otabs button:disabled{opacity:.45;cursor:default}
+#games{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-width:640px}
+.gc{width:100%;height:38px;min-height:38px;padding:0;border-radius:6px;background:var(--panel);color:#fff;font-size:clamp(12px,3.2vw,15px);font-weight:800;position:relative;box-shadow:0 3px 0 #1e1d1b}
+.gc::after{content:"";position:absolute;left:18%;right:18%;bottom:3px;height:3px;border-radius:2px;background:#6b6965}
+.gc.win::after{background:var(--green)}.gc.loss::after{background:#e0503f}.gc.draw::after{background:#a7a6a2}
+.gc.on{background:#4a4845;box-shadow:inset 0 0 0 2px #fff}
+.gc.done{background:#2f6aa3;color:#fff}.gc.done.on{background:#3d7fc0}
+@media(max-width:600px){#games{gap:4px}.gc{height:36px;min-height:36px;border-radius:5px}}
+#ginfo{margin:8px 0 0;font-size:14px;color:#c9c8c4;overflow-wrap:anywhere}
+#ginfo b{color:#fff}
+</style>
+<section class="gbar"><div id="games" role="group" aria-label="최근 20경기"></div></section>
+<style>
+.top{flex-wrap:wrap}
+.ver{margin-left:8px;font-size:12px;font-weight:700;color:var(--mute);background:#3c3a37;padding:2px 8px;border-radius:99px;vertical-align:middle}
+.hb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;margin-right:14px}
+.kids{display:flex;background:#1f1e1b;border-radius:99px;padding:3px;gap:2px}
+.kids button{min-height:34px;padding:0 14px;border-radius:99px;background:transparent;color:var(--mute);font-size:15px}
+.kids button.on{background:var(--green);color:#fff;box-shadow:0 2px 0 var(--green-d)}
+.hbtn{min-height:36px;padding:0 12px;border-radius:99px;background:#3c3a37;color:#fff;font-size:14px}
+.hbtn.tb{background:var(--green);box-shadow:0 3px 0 var(--green-d)}
+.tn{font-size:13px;color:var(--mute)}.tn b{color:var(--green);font-size:15px}
+#pick{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:16px}
+#pick[hidden],#tview[hidden]{display:none}
+.pk{background:var(--panel);border-radius:14px;padding:26px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.pk h2{margin:0 0 6px;font-size:24px}.pk p{margin:0 0 18px;color:var(--mute);font-size:14px}
+.pkb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pkb button{min-height:64px;font-size:20px;background:#3c3a37;color:#fff;box-shadow:0 4px 0 #1e1d1b}
+.pkb button:hover{background:var(--green)}
+.pk .skip{margin-top:14px;background:transparent;color:var(--mute);font-size:13px;text-decoration:underline;min-height:36px}
+#tview{position:fixed;inset:0;z-index:55;background:var(--bg);overflow-y:auto}
+.tv{max-width:1180px;margin:0 auto;padding:20px max(3vw,14px) 40px;display:flex;flex-direction:column;gap:22px}
+.tvh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tvh h2{margin:0;font-size:22px}
+.tvs h3{margin:0 0 10px;font-size:15px;color:var(--mute)}
+.dsel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.dsel button{min-height:36px;padding:0 12px;font-size:13px;background:#3c3a37;color:#fff}
+.dsel button.on{background:var(--green)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.cards div{background:var(--panel);border-radius:10px;padding:12px 14px}
+.cards span{font-size:12px;color:var(--mute)}.cards b{display:block;font-size:28px;font-weight:800}
+.trow{display:grid;grid-template-columns:70px 64px 50px 64px minmax(80px,1fr) 92px;gap:8px;align-items:center;padding:10px 14px;font-size:14px;border-top:1px solid var(--line)}
+.trow.th{background:var(--panel2);color:var(--mute);font-size:12px;font-weight:700;border-top:0}
+.tbl{background:var(--panel);border-radius:10px;overflow-x:auto}.tbl>div{min-width:520px}
+.r{text-align:right}.spk{display:flex;align-items:flex-end;gap:3px;height:26px}.spk i{width:9px;border-radius:2px;background:#5e8a37}.spk i.on{background:var(--green)}
+.hm{display:grid;grid-template-columns:56px repeat(7,minmax(36px,1fr));gap:5px;background:var(--panel);border-radius:10px;padding:14px;overflow-x:auto}
+.hm span{font-size:12px;color:var(--mute);text-align:center;align-self:center}.hm .nm{font-size:14px;font-weight:700;color:#fff;text-align:left}
+.hm button{min-height:40px;padding:0;font-size:14px;font-weight:800;color:#fff;border-radius:6px}
+.hm button.sel{box-shadow:inset 0 0 0 2px #fff}
+.hmw{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.hmw>.hm{flex:1 1 460px;align-content:start}
+.lg{flex:1 1 300px;background:var(--panel);border-radius:10px;padding:14px 16px}
+.lg b{font-size:17px}.lg p{margin:4px 0 8px;color:#c9c8c4;font-size:14px}
+.li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.li .tm{flex:none;width:44px;color:var(--mute)}.li .ox{flex:none;width:24px;height:24px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:800}
+.tnote{font-size:13px;color:var(--mute);margin:0}
+@media(max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hb{margin-right:0}}
+</style>
+
+<section id="tview" hidden aria-label="선생님 화면"><div class="tv">
+<div class="tvh"><h2>체스삼총사 v2.0 · 선생님 화면</h2><button id="tX" type="button" class="hbtn">퍼즐로 돌아가기</button></div>
+<p class="tnote" id="tSt"></p>
+<div class="tvs"><h3>날짜별 학생 표</h3><div class="dsel" id="dsel"></div><div class="cards" id="cards"></div><div class="tbl"><div id="trows"></div></div></div>
+<div class="tvs"><h3>학생 × 날짜 한눈에 · 칸을 누르면 그날 푼 문제</h3><div class="hmw"><div class="hm" id="hm"></div><div class="lg" id="lg"></div></div></div>
+</div></section>
+<style>
+/* v1.3 compact */
+.top{flex-wrap:nowrap;padding:8px max(3vw,10px);gap:8px}
+.logo{background:none;color:#fff;padding:0;min-height:36px;font-size:18px;gap:8px;white-space:nowrap;cursor:default}
+.logo.own{cursor:pointer}
+.logo i{width:30px;height:30px;font-size:21px}
+.ver{margin-left:2px;font-size:11px;font-weight:800;color:#fff;background:#2f6aa3;border:1px solid rgba(255,255,255,.28);padding:2px 7px;border-radius:99px;display:inline-flex;align-items:center;gap:3px;line-height:1}
+.kids{margin-left:auto;flex:none}
+.kids button{min-height:34px;padding:0 13px}
+.gbar{padding:8px max(3vw,10px) 0}
+#games{max-width:none;gap:4px}
+.gc{height:34px;min-height:34px;font-size:clamp(11px,3.1vw,15px)}
+main{padding:8px max(3vw,10px) 10px;gap:10px}
+.ph{padding:8px 12px;gap:8px}
+.turn{width:28px;height:28px}.turn .pc{width:24px;height:24px}
+.ph h2{font-size:17px;white-space:nowrap}
+#kind{font-size:14px;color:var(--mute);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{padding:8px 12px 0}
+#msg{padding:8px 12px;min-height:0;font-size:14px}
+#hint,#exp{margin-top:6px;padding:8px 12px;font-size:14px}
+.moves{margin-top:4px;min-height:0;font-size:12px}
+.moves:empty{display:none}
+.btns{display:flex;gap:6px;padding:8px 12px 0}
+.btns .b2{flex:1;min-height:38px;padding:0 4px;font-size:14px;white-space:nowrap}
+.sh{display:flex;align-items:center;gap:6px;padding:8px 12px 10px;border-top:0}
+#chips{flex:1;display:flex;gap:4px}
+.chip{flex:1;min-height:38px;max-width:44px;font-size:14px}
+#gScore{font-size:16px;font-weight:800;white-space:nowrap;margin-left:4px}
+#bReset{min-height:38px;padding:0 6px;font-size:18px;text-decoration:none;background:transparent;color:var(--mute)}
+.b1{grid-column:auto;margin:0;min-height:40px;font-size:16px;padding:0 14px;box-shadow:0 3px 0 var(--green-d);white-space:nowrap}
+@media(max-width:760px){
+  .top{padding:4px 10px;gap:6px}
+  .logo{min-height:28px;font-size:16px;gap:6px}
+  .logo i{width:24px;height:24px;font-size:16px;border-radius:6px;box-shadow:0 2px 0 var(--green-d)}
+  .kids{padding:2px}
+  .kids button{min-height:28px;padding:0 11px;font-size:14px}
+  .tbtn{min-height:28px;padding:0 9px;font-size:12px}
+  .gbar{padding:4px 10px 0}
+  #games{gap:3px}
+  .gc{height:28px;min-height:28px;font-size:12px;border-radius:5px;box-shadow:0 2px 0 #1e1d1b}
+  .gc::after{bottom:2px;height:2px}
+  main{padding:5px 10px max(6px,env(safe-area-inset-bottom));gap:6px}
+  .bwrap{max-width:min(100%,calc(100svh - 314px));min-width:min(100%,240px)}
+  .ph{padding:6px 10px;gap:6px}
+  .turn{width:22px;height:22px;border-radius:4px}
+  .turn .pc{width:18px;height:18px}
+  .ph h2{font-size:14px}
+  #kind{font-size:12px}
+  .pb{padding:6px 10px 0}
+  #msg{padding:7px 10px;font-size:13px;line-height:1.45}
+  #hint,#exp{margin-top:5px;padding:7px 10px;font-size:12px;line-height:1.45}
+  .moves{margin-top:4px;font-size:11px}
+  .btns{padding:7px 10px 0;gap:5px}
+  .btns .b2{min-height:34px;font-size:13px;border-radius:6px;box-shadow:0 2px 0 #1e1d1b}
+  .sh{padding:7px 10px 8px;gap:5px}
+  .chip{min-height:34px;font-size:13px;border-radius:5px}
+  #gScore{font-size:14px;margin-left:2px}
+  #bReset{min-height:34px;padding:0 4px;font-size:16px}
+  .b1{min-height:36px;font-size:14px;padding:0 11px;border-radius:6px;box-shadow:0 2px 0 var(--green-d)}
+}
+@media(max-width:380px){.logo{font-size:15px}.kids button{padding:0 10px}.ver{font-size:11px;padding:2px 6px}}
+.tbtn{flex:none;min-height:34px;padding:0 10px;border-radius:99px;background:#3c3a37;color:#fff;font-size:13px}
+.tbtn[hidden]{display:none}
+#games{row-gap:5px}
+@media(max-width:420px){.top:has(.tbtn:not([hidden])) .ver{font-size:11px;padding:2px 6px}.top:has(.tbtn:not([hidden])) .logo{font-size:15px}.top{gap:6px}}
+@media(max-width:370px){.top:has(.tbtn:not([hidden])) .lt{display:none}}
+</style>
+<style>
+/* 데이터 갱신 */
+.ctb{width:26px;height:26px;min-height:26px;padding:0;border-radius:7px;background:#2f6aa3;color:#fff;font-size:13px;line-height:1;display:inline-grid;place-items:center;box-shadow:0 2px 0 #1d456e;margin-left:2px;flex:none}
+.ctb:disabled{opacity:.65}
+.ctb.spin{animation:ctspin .9s linear infinite}
+@keyframes ctspin{to{transform:rotate(360deg)}}
+#ctSt{margin:0;padding:3px 10px;font-size:12px;font-weight:800;color:#fff;text-align:center;background:#2f6aa3;border-bottom:1px solid #1a1917}
+#ctSt.ok{background:#45753c}
+#ctSt[hidden]{display:none}
+@media(max-width:400px){.ctb{width:24px;height:24px;min-height:24px;font-size:12px}}
+</style>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main>
+  <div class="bwrap"><div id="board" role="grid" aria-label="체스판"></div><div id="stamp" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#f5c542" stroke="#b88a12" stroke-width="1"/></svg><b id="stT">정답!</b><span id="stS"></span></div></div>
+  <section class="panel">
+    <div class="ph"><div class="turn" id="turnI"></div><h2 id="turn"></h2><span id="kind"></span></div>
+    <div class="pb">
+      <div id="msg" aria-live="polite"></div>
+      <div id="hint"></div>
+      <div class="moves" id="moves"></div>
+      <div id="exp"></div>
+    </div>
+    <div class="btns">
+      <button class="b2" id="bWrong">실제 수</button>
+      <button class="b2" id="bHint">힌트</button>
+      <button class="b2" id="bRetry">다시</button>
+      <button class="b2" id="bAns">정답</button>
+    </div>
+    <div class="sh">
+      <div id="chips"></div>
+      <span id="gScore">0점</span>
+      <button id="bReset" type="button" aria-label="이 경기 처음부터 다시">↺</button>
+      <button class="b1" id="bNext">다음 ▶</button>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const DATA={seoa:[{"id":73,"tag":"[isunyou7][2026-12-10][Bruhmoment2876] (73)","d":"12/10","op":"Bruhmoment2876","c":"흑","r":"승","tc":"10분 래피드","note":"Bruhmoment2876(백) vs 서아(흑) · 10분 래피드 · 25수 만에 상대 기권으로 승. 말을 잃는 큰 실수가 없어서 잘 둔 장면 2개를 골랐어요.","P":[{"t":"체크를 막아라","mv":"4수 · 서아 차례","f":"rnbqkbnr/pp2pppp/8/1B1p4/8/2N5/PPPP1PPP/R1BQK1NR b","o":"b","L":[["b8c6"],["c8d7"]],"main":"Nc6 (Bd7도 좋아요)","h":"백 비숍이 체크했어요. 킹 앞을 말로 막을 수 있어요. 퀸으로 막으면 어떻게 될까요?","x":"실제 경기에서도 4...Nc6로 체크를 막았어요. 잘했어요! 4...Bd7도 좋아요. 4...Qd7로 막으면 5.Bxd7+로 퀸을 잃어요."},{"t":"다시 잡기","mv":"14수 · 서아 차례","f":"r4rk1/pp1q1ppp/2nNpn2/3p4/P2P4/3QBN1P/1PP2PP1/R4RK1 b","o":"b","L":[["d7d6"],["c6b4"]],"main":"Qxd6 (Nb4도 좋아요)","h":"백 나이트가 d6 비숍을 잡았어요. 그 나이트를 그냥 두면 어떻게 될까요?","x":"실제 경기에서도 14...Qxd6로 나이트를 다시 잡았어요. 잘했어요! 다시 잡지 않고 14...Nxd4처럼 두면 말 하나를 그냥 잃어요."}]},{"id":72,"tag":"[isunyou7][2026-12-09][freakinhaole] (72)","d":"12/09","op":"freakinhaole","c":"백","r":"패","tc":"10분 래피드","note":"서아(백) vs freakinhaole · 10분 래피드 · 27수 체크메이트로 패. 1~3번은 서아의 실수, 4번은 상대의 마무리예요.","P":[{"t":"퀸을 지켜라","mv":"17수 · 서아 차례","f":"2kr3r/1pp1qpp1/p6p/3Pn3/5B2/P1nBP2P/2P1QPP1/R3R1K1 w","o":"w","L":[["d3f5"],["e2h5"],["e2d2"],["e2f1"]],"main":"Bf5+","W":["f4e5","c3e2"],"ws":"17.Bxe5?? Nxe2+ — 퀸을 잃었어요","h":"c3의 흑 나이트가 e2의 퀸을 공격하고 있어요. 다른 말을 잡기 전에 먼저 할 일이 있어요.","x":"실제 경기에서는 17.Bxe5를 두었고, 17...Nxe2+로 퀸을 잃었어요. 17.Bf5+로 먼저 체크를 하거나 퀸을 Qh5·Qd2·Qf1로 피하면 괜찮았어요. 내 말이 공격받고 있으면 그것부터 해결해요!"},{"t":"a1 룩이 위험해","mv":"19수 · 서아 차례","f":"2kr3r/1pp2pp1/p6p/3Pq3/8/P2BP2P/2P1RPP1/R5K1 w","o":"w","L":[["e2e1"],["a1a2"],["a1f1"],["a1e1"],["a1d1"],["a1c1"],["a1b1"]],"main":"Ree1 또는 룩을 옮기기","W":["d3c4","e5a1"],"ws":"19.Bc4?? Qxa1+ — 룩을 잃었어요","h":"e5의 흑 퀸이 대각선으로 어디까지 보고 있는지 따라가 보세요.","x":"실제 경기에서는 19.Bc4를 두었고, 19...Qxa1+로 룩을 공짜로 잃었어요. e5-d4-c3-b2-a1 대각선이 텅 비어 있었어요. 룩을 옮기거나(Ra2·Rb1·Rc1·Rd1·Rf1·Rae1) 다른 룩으로 지키면(Ree1) 돼요."},{"t":"킹은 집에 있어요","mv":"24수 · 서아 차례","f":"2k2r2/1pp3p1/p4r1p/8/8/qB2P2P/2P1RPPK/8 w","o":"w","L":[["f2f3"],["f2f4"]],"main":"f3 또는 f4","W":["h2g3","a3d6","g3g4","f6g6","g4h4","d6f6","h4h5","f6g5"],"ws":"24.Kg3?? Qd6+ 25.Kg4 Rg6+ 26.Kh4 Qf6+ 27.Kh5 Qg5# — 메이트당했어요","h":"흑 룩 두 개가 f파일에 줄지어 있어요. 킹이 밖으로 나가면 흑 퀸과 룩이 계속 체크할 수 있어요.","x":"실제 경기에서는 24.Kg3을 두었고, 24...Qd6+ 25.Kg4 Rg6+ 26.Kh4 Qf6+ 27.Kh5 Qg5#로 메이트당했어요. 킹은 h2에 두고 f3이나 f4로 폰을 밀어 f파일을 막는 게 안전했어요."},{"t":"상대의 마무리 배우기","mv":"26수 · 상대 쪽에서 풀기","f":"2k2r2/1pp3p1/p2q2rp/8/7K/1B2P2P/2P1RPP1/8 b","o":"w","L":[["d6f6","h4h5","f6g5"],["d6d8","h4h5","d8g5"],["d6e7","h4h5","e7g5"]],"main":"Qf6+ Kh5 Qg5#","h":"백 킹이 h4까지 나왔어요. 흑 퀸이 체크하면 킹이 갈 곳은 한 칸뿐이에요.","x":"상대는 26...Qf6+ 27.Kh5 Qg5#로 이겼어요. Qd8+나 Qe7+로 시작해도 두 수 만에 메이트예요. 킹이 판 가장자리로 끌려 나오면 이렇게 쉽게 잡혀요."}]},{"id":71,"tag":"[isunyou7][2026-12-08][Adamrudk] (71)","d":"12/08","op":"Adamrudk","c":"흑","r":"패","tc":"5분 블리츠","note":"Adamrudk(백) vs 서아(흑) · 5분 블리츠 · 47수 체크메이트로 패. 4문제 모두 서아의 실수예요. 상대도 메이트를 세 번 놓쳤어요.","P":[{"t":"h8 체크를 조심해","mv":"31수 · 서아 차례","f":"2r2k2/1p1r1pp1/p7/3p4/3Q3R/7P/PPB2PP1/6K1 b","o":"b","L":[["f8g8"],["c8c6"],["d7c7"],["d7d8"],["d7d6"],["f7f6"],["f7f5"]],"main":"Kg8 (Rc6·Rdc7도 좋아요)","W":["c8c2","h4h8","f8e7","d4b4"],"ws":"31...Rxc2?? 32.Rh8+ Ke7 33.Qb4+ — 33.Qe5#이었으면 바로 메이트였어요","h":"백 룩이 h8로 체크하면 흑 킹은 어디로 가야 할까요? 그 다음 백 퀸이 e5로 오면?","x":"실제 경기에서는 31...Rxc2로 비숍을 잡았는데, 32.Rh8+ Ke7 33.Qe5#로 메이트당할 수 있었어요(상대가 놓쳤어요). 31...Kg8로 킹을 먼저 피하거나 Rc6·Rdc7로 지키면 메이트는 없어요. 말을 잡기 전에 상대의 체크부터 살펴봐요!"},{"t":"킹이 숨을 곳","mv":"38수 · 서아 차례","f":"4R3/1p1Q1pp1/p7/3p2k1/5P2/7P/PPr3P1/6K1 b","o":"b","L":[["g5h6"]],"main":"Kh6","W":["g5f4","d7d6"],"ws":"38...Kxf4?? 39.Qd6+ — 39.Qg4#이었으면 메이트였어요","h":"킹이 갈 수 있는 칸은 6개예요. 하나씩 백 퀸과 룩이 체크할 수 있는지 따져 봐요.","x":"실제 경기에서는 38...Kxf4로 폰을 잡았는데, 39.Qg4#로 바로 메이트당할 수 있었어요(상대가 놓쳤어요). 다른 칸도 모두 메이트가 있고, 38...Kh6만 살 수 있었어요. 킹이 앞으로 나가 폰을 잡는 건 아주 위험해요."},{"t":"앞으로 가지 마","mv":"42수 · 서아 차례","f":"8/1p3pp1/p2Q4/8/3Rk3/7P/PPr3P1/6K1 b","o":"b","L":[["e4f5"]],"main":"Kf5","W":["e4e3","d4d3"],"ws":"42...Ke3?? 43.Rd3+ — 43.Qe5#이었으면 메이트였어요","h":"킹이 갈 수 있는 칸은 두 개뿐이에요. 어느 칸이 백 퀸의 공격에서 더 멀까요?","x":"실제 경기에서는 42...Ke3을 두었는데, 43.Qe5#로 메이트당할 수 있었어요(상대가 놓쳤어요). 42...Kf5로 가면 바로 메이트는 없어요. 쫓기는 킹은 상대 진영 깊숙이 들어가지 말고 자기 쪽으로 돌아와요."},{"t":"공짜 룩을 잡아라","mv":"46수 · 서아 차례","f":"8/1p3pp1/p7/4Q3/8/7P/PPr1k1PK/3R4 b","o":"b","L":[["e2d1"]],"main":"Kxd1","W":["e2f2","e5e1"],"ws":"46...Kf2?? 47.Qe1# — 메이트당했어요","h":"흑 킹 바로 옆에 백 룩이 있어요. 그 룩을 지켜 주는 백 말이 있나요?","x":"실제 경기에서는 46...Kf2를 두었고, 47.Qe1#로 메이트당했어요. d1의 백 룩은 아무도 지켜 주지 않아서 46...Kxd1로 공짜로 잡을 수 있었어요. 체크를 받으면 피하는 것만 생각하지 말고, 킹으로 잡을 수 있는 말이 있는지도 봐요!"}]},{"id":70,"tag":"[isunyou7][2026-12-07][qobilbdk] (70)","d":"12/07","op":"qobilbdk","c":"흑","r":"승","tc":"10분 래피드","note":"qobilbdk(백) vs 서아(흑) · 10분 래피드 · 83수 체크메이트로 승. 큰 실수가 없어서 잘 둔 장면 2개를 골랐어요.","P":[{"t":"공짜 비숍","mv":"3수 · 서아 차례","f":"rnbqkbnr/pp2pppp/2p5/3pP3/2B5/8/PPPP1PPP/RNBQK1NR b","o":"b","L":[["d5c4"]],"main":"dxc4","h":"백이 e5로 폰을 밀었어요. c4의 백 비숍은 안전할까요?","x":"실제 경기에서도 3...dxc4로 비숍을 잡았어요. 잘했어요! 백이 3.e5를 두는 바람에 c4 비숍이 d5 폰에 그냥 잡혔어요."},{"t":"두 수 메이트","mv":"82수 · 서아 차례","f":"8/8/6k1/8/4q3/7r/3K4/8 b","o":"b","L":[["e4g2","d2e1","h3h1"],["e4g2","d2d1","h3h1"],["e4g2","d2c1","h3h1"]],"main":"Qg2+ → Rh1#","h":"퀸으로 2번째 줄을 막고, 룩으로 1번째 줄을 막아요.","x":"실제 경기에서도 82...Qg2+ 83.Ke1 Rh1#로 이겼어요. 퀸과 룩이 한 줄씩 맡아 사다리처럼 킹을 끝줄로 몰아요."}]},{"id":69,"tag":"[isunyou7][2026-12-04][saicharanreddy23] (69)","d":"12/04","op":"saicharanreddy23","c":"백","r":"패","tc":"10분 래피드","note":"서아(백) vs saicharanreddy23 · 10분 래피드 · 크게 이기다가 시간패. 4문제 모두 서아가 놓친 장면이에요.","P":[{"t":"두 수 메이트를 찾아라","mv":"69수 · 서아 차례","f":"R5Q1/2B2p2/5k1r/1K4p1/2P1n3/3R4/8/8 w","o":"w","L":[["d3f3","f6e7","g8e8"],["d3f3","f6e7","g8f7"],["d3f3","f6e6","g8e8"],["d3f3","f6e6","g8f7"]],"main":"Rf3+ → Qe8# 또는 Qf7#","W":["g8d8","f6f5"],"ws":"69.Qd8+ Kf5 — 69.Rf3+였으면 두 수 만에 메이트였어요","h":"d3 룩으로 체크하면 흑 킹이 갈 곳이 좁아져요. 그 다음 퀸이 마무리해요.","x":"실제 경기에서는 69.Qd8+를 두었어요. 69.Rf3+로 체크하면 흑 킹은 e7이나 e6으로 가야 하고, 그 다음 Qe8#이나 Qf7#로 메이트예요. 이기고 있을 때 체크하는 수를 먼저 모두 찾아봐요!"},{"t":"퀸을 주지 마","mv":"71수 · 서아 차례","f":"R7/2BQ1p2/6kr/1K4p1/2P1n3/3R4/8/8 w","o":"w","L":[["a8g8","g6h7","d7f7"],["a8g8","g6f6","d3f3"],["a8g8","g6h5","d7h3"],["a8g8","g6h5","d3h3"]],"main":"Rg8+ (두 수 메이트)","W":["d7f7","g6f7"],"ws":"71.Qxf7+?? Kxf7 — 폰 하나에 퀸을 줬어요","h":"f7 폰은 흑 킹이 지키고 있어요. a8 룩으로 g파일 체크를 하면?","x":"실제 경기에서는 71.Qxf7+를 두었는데 흑 킹이 Kxf7로 퀸을 잡았어요. 71.Rg8+면 흑 킹이 어디로 가도 다음 수에 메이트예요(Kh7이면 Qxf7#, Kf6이면 Rf3#, Kh5면 Rh3#). 잡기 전에 그 말을 누가 지키는지 꼭 봐요."},{"t":"룩이 떨어져 있어","mv":"73수 · 서아 차례","f":"R7/2BR4/4k2r/1K4p1/2P1n3/8/8/8 w","o":"w","L":[["a8d8"],["d7d8"],["d7g7"],["d7d4"],["d7d3"],["b5c6"]],"main":"Rad8·Rdd8·Rg7처럼 d7 룩을 지키거나 옮기기","W":["a8a6","e6d7"],"ws":"73.Ra6+?? Kxd7 — d7 룩을 잃었어요","h":"흑 킹 바로 옆에 백 룩이 있어요. 그 룩을 지켜 주는 말이 있나요?","x":"실제 경기에서는 73.Ra6+로 체크했는데 흑 킹이 Kxd7로 룩을 잡았어요. d7 룩은 아무도 지키지 않았어요. Rad8로 지키거나 룩을 안전한 칸으로 옮기면 계속 크게 이기고 있었어요."},{"t":"공짜 룩을 잡아라","mv":"74수 · 서아 차례","f":"8/2Bk4/R6r/1K4p1/2P1n3/8/8/8 w","o":"w","L":[["a6h6"]],"main":"Rxh6","W":["c7d6","e4d6"],"ws":"74.Bd6?? Nxd6+ — 비숍까지 잃었어요","h":"a6 룩과 같은 줄(6번째 줄)에 무엇이 있나요?","x":"실제 경기에서는 74.Bd6을 두었고 74...Nxd6+로 비숍을 잃었어요. 74.Rxh6으로 h6의 흑 룩을 공짜로 잡을 수 있었어요. 이 경기는 결국 시간패로 졌어요. 이기고 있을 땐 빨리, 하지만 상대 말이 공짜인지 먼저 봐요!"}]},{"id":68,"tag":"[isunyou7][2026-12-04][Smoove690] (68)","d":"12/04","op":"Smoove690","c":"백","r":"승","tc":"10분 래피드","note":"서아(백) vs Smoove690 · 10분 래피드 · 11수 만에 상대 기권으로 승. 1번은 잘 둔 수, 2번은 더 좋은 수가 있던 장면이에요.","P":[{"t":"공짜 룩","mv":"10수 · 서아 차례","f":"r1b1k1nr/ppp2p1p/4n1p1/4B3/4P3/2N5/PPP2PPP/R3KB1R w","o":"w","L":[["e5h8"]],"main":"Bxh8","h":"e5 비숍이 대각선으로 어디까지 보고 있나요? 흑 비숍이 없어졌어요.","x":"실제 경기에서도 10.Bxh8로 h8 룩을 잡았어요. 잘했어요! 흑이 9...Ne6을 두면서 h8 룩을 지켜 줄 말이 없어졌어요."},{"t":"나이트를 잡아라","mv":"11수 · 서아 차례","f":"r1b1k1nB/ppp2p1p/6p1/8/3nP3/2N5/PPP2PPP/R3KB1R w","o":"w","L":[["h8d4"]],"main":"Bxd4","W":["a1c1"],"ws":"11.Rc1 — 상대가 기권했지만, 더 좋은 수가 있었어요","h":"d4의 흑 나이트가 c2를 노려요. 그런데 그 나이트를 잡을 수 있는 백 말이 있어요.","x":"실제 경기에서는 11.Rc1로 c2를 지켰고, 상대가 기권했어요. 11.Bxd4로 나이트를 공짜로 잡으면 c2 위협도 사라지고 말을 하나 더 얻어요. 막는 것보다 잡을 수 있는지 먼저 봐요."}]},{"id":67,"tag":"[isunyou7][2026-12-02][AldoRAS] (67)","d":"12/02","op":"AldoRAS","c":"흑","r":"승","tc":"10분 래피드","note":"AldoRAS(백) vs 서아(흑) · 10분 래피드 · 21수 만에 상대 기권으로 승. 큰 실수가 없어서 잘 둔 장면 2개를 골랐어요.","P":[{"t":"다시 잡기","mv":"15수 · 서아 차례","f":"r4rk1/p2q1pp1/2pb1n1p/3ppN2/7Q/2P4P/PP1P1PP1/RNB2RK1 b","o":"b","L":[["d7f5"]],"main":"Qxf5","h":"백 나이트가 f5의 흑 비숍을 잡았어요. 그 나이트를 잡을 수 있는 흑 말이 있어요.","x":"실제 경기에서도 15...Qxf5로 나이트를 다시 잡았어요. 잘했어요! 다른 수를 두면 말 하나를 그냥 잃어요."},{"t":"공짜 퀸","mv":"21수 · 서아 차례","f":"r4rk1/p4pp1/2pb1q1p/3p4/5PPQ/2P4P/PP1B4/R4RK1 b","o":"b","L":[["f6h4"]],"main":"Qxh4","h":"백이 f4로 폰을 밀었어요. f6 흑 퀸이 대각선으로 어디까지 보이나요?","x":"실제 경기에서도 21...Qxh4로 백 퀸을 공짜로 잡았고, 상대가 바로 기권했어요. 아주 잘했어요!"}]},{"id":66,"tag":"[isunyou7][2026-12-01][Emmyk10] (66)","d":"12/01","op":"Emmyk10","c":"흑","r":"패","tc":"10분 래피드","note":"Emmyk10(백) vs 서아(흑) · 10분 래피드 · 55수 체크메이트로 패. 1번은 서아의 실수, 2번은 잘 둔 장면이에요.","P":[{"t":"바꾸면 손해","mv":"21수 · 서아 차례","f":"3r3k/pp1q1pbp/3Nr1p1/3QPp2/5P2/2P5/PP3P1P/4R1RK b","o":"b","L":[["h8g8"],["d8g8"],["d8f8"],["d8b8"],["e6e7"]],"main":"Kg8 (Rg8·Rf8·Rb8·Re7도 좋아요)","W":["e6d6","d5d6"],"ws":"21...Rxd6?? 22.Qxd6 — 룩을 주고 나이트만 잡았어요","h":"d6의 백 나이트는 백 퀸이 지키고 있어요. 룩(5점)으로 나이트(3점)를 잡으면 어떻게 될까요?","x":"실제 경기에서는 21...Rxd6로 나이트를 잡았는데 22.Qxd6로 룩을 잃었어요. 룩과 나이트를 바꾸면 2점 손해예요. 21...Kg8처럼 다른 수를 두면 손해가 없었어요."},{"t":"다시 잡기","mv":"38수 · 서아 차례","f":"8/3Rk3/1R3p2/1p4b1/1P3p1p/P1P2K2/5P1P/8 b","o":"b","L":[["e7d7"]],"main":"Kxd7","h":"흑 킹 바로 옆에 백 룩이 들어왔어요.","x":"실제 경기에서도 38...Kxd7로 룩을 다시 잡았어요. 잘했어요! 킹 옆에 지켜 주는 말 없이 온 말은 킹으로 잡을 수 있어요."}]},{"id":65,"tag":"[isunyou7][2026-11-30][Zergl1nk] (65)","d":"11/30","op":"Zergl1nk","c":"백","r":"패","tc":"3분+2초 블리츠","note":"서아(백) vs Zergl1nk · 3분+2초 블리츠 · 50수 체크메이트로 패. 두 문제 모두 퀸 두 개에게 쫓기는 킹을 지키는 장면이에요.","P":[{"t":"킹이 갈 곳","mv":"46수 · 서아 차례","f":"8/1p6/8/8/5p1K/4k3/8/6q1 w","o":"w","L":[["h4h5"]],"main":"Kh5","W":["h4h3","f4f3"],"ws":"46.Kh3? f3 — 46...Qg3#이었으면 바로 메이트였어요","h":"백 킹이 갈 수 있는 칸은 두 개예요. 흑 퀸이 g3으로 오면 어떻게 될까요?","x":"실제 경기에서는 46.Kh3을 두었는데, 흑이 46...Qg3#로 바로 메이트할 수 있었어요(상대가 놓쳤어요). 46.Kh5로 가면 바로 메이트는 없어요."},{"t":"마지막 피난","mv":"50수 · 서아 차례","f":"8/1p6/8/8/7K/4k3/7q/5q2 w","o":"w","L":[["h4g5"]],"main":"Kg5","W":["h4g4","f1f4"],"ws":"50.Kg4?? Qff4# — 메이트당했어요","h":"흑 퀸 두 개가 h줄과 f줄을 막고 있어요. g4와 g5 중 어디가 안전할까요?","x":"실제 경기에서는 50.Kg4를 두었고 50...Qff4#로 메이트당했어요. 50.Kg5로 가면 바로 메이트는 없었어요. 질 것 같아도 끝까지 가장 안전한 칸을 찾아요!"}]},{"id":64,"tag":"[isunyou7][2026-11-29][wow_so_lucky] (64)","d":"11/29","op":"wow_so_lucky","c":"흑","r":"무","tc":"3분+2초 블리츠","note":"wow_so_lucky(백) vs 서아(흑) · 3분+2초 블리츠 · 64수 무승부(기물 부족). 메이트 위기와 이길 기회를 놓친 장면이에요.","P":[{"t":"메이트 위협을 막아라","mv":"22수 · 서아 차례","f":"2r1r1k1/pp3p1p/2p1bQp1/2q1B1N1/2P1P2P/1P6/P4PP1/4R1K1 b","o":"b","L":[["c5e5"]],"main":"Qxe5","W":["c5f8","h4h5"],"ws":"22...Qf8?? 23.h5 — 23.Qh8#이었으면 바로 메이트였어요","h":"백 퀸(f6)과 비숍(e5)이 g7과 h8을 노려요. 둘 중 하나를 없앨 수 있을까요?","x":"실제 경기에서는 22...Qf8을 두었는데, 23.Qh8#로 바로 메이트당할 수 있었어요(상대가 놓쳤어요). 22...Qxe5로 비숍을 잡으면 메이트 위협이 사라져요."},{"t":"e8 칸을 막아라","mv":"55수 · 서아 차례","f":"6k1/3KP3/8/8/4r3/B7/2p5/8 b","o":"b","L":[["g8f7"]],"main":"Kf7","W":["e4e1","a3b2"],"ws":"55...Re1 56.Bb2 — 결국 무승부로 끝났어요","h":"백 e7 폰이 e8에서 퀸이 되려고 해요. 흑 킹이 e8 칸을 지킬 수 있어요.","x":"실제 경기에서는 55...Re1을 두었고, 백이 c폰을 막아 무승부가 됐어요. 55...Kf7로 e8 칸을 지키면 백 폰은 퀸이 될 수 없고, 흑 c폰이 퀸이 되어 이길 수 있었어요."}]},{"id":63,"tag":"[isunyou7][2026-11-28][2Stixky] (63)","d":"11/28","op":"2Stixky","c":"백","r":"패","tc":"5분 블리츠","note":"서아(백) vs 2Stixky · 5분 블리츠 · 29수 체크메이트로 패. 퀸을 잃은 장면과 메이트당한 장면이에요.","P":[{"t":"퀸이 노려지고 있어","mv":"28수 · 서아 차례","f":"2brk2r/1p6/p1p1pq2/2P1p2p/2B1P3/P1N4R/2PQ1PP1/5K2 w","o":"w","L":[["d2e3"],["d2e2"],["d2e1"],["d2c1"],["c4d3"],["h3d3"],["h3f3"]],"main":"퀸 피하기(Qe3·Qe2·Qe1·Qc1) 또는 d파일 막기(Bd3·Rd3)","W":["f1g1","d8d2"],"ws":"28.Kg1?? Rxd2 — 퀸을 잃었어요","h":"d8의 흑 룩이 d파일을 따라 내려오면 무엇이 있나요?","x":"실제 경기에서는 28.Kg1을 두었고 28...Rxd2로 퀸을 잃었어요. 퀸을 옮기거나 Bd3·Rd3로 d파일을 막았어야 해요. 상대가 방금 둔 말이 무엇을 노리는지 먼저 봐요."},{"t":"f2를 지켜라","mv":"29수 · 서아 차례","f":"2b1k2r/1p6/p1p1pq2/2P1p2p/2B1P3/P1N4R/2Pr1PP1/6K1 w","o":"w","L":[["h3f3"],["c4e2"],["c3e2"],["f2f4"]],"main":"Rf3 (Be2·Ne2·f4도 좋아요)","W":["g1f1","f6f2"],"ws":"29.Kf1?? Qxf2# — 메이트당했어요","h":"흑 퀸(f6)과 룩(d2)이 모두 f2를 노려요. f2를 지키거나 f파일을 막아요.","x":"실제 경기에서는 29.Kf1을 두었고 29...Qxf2#로 메이트당했어요. 29.Rf3으로 f파일을 막으면 바로 메이트는 없어요."}]},{"id":62,"tag":"[isunyou7][2026-11-28][xadrei456] (62)","d":"11/28","op":"xadrei456","c":"흑","r":"패","tc":"3분+2초 블리츠","note":"xadrei456(백) vs 서아(흑) · 3분+2초 블리츠 · 61수 체크메이트로 패. 놓친 폰 하나와 잘 둔 장면이에요.","P":[{"t":"공짜 폰","mv":"14수 · 서아 차례","f":"r1b1k2r/pp3pp1/2p2n1p/4p3/4P3/P1P2N2/2P1BPPP/R3R1K1 b","o":"b","L":[["f6e4"]],"main":"Nxe4","W":["c8g4","e2d3"],"ws":"14...Bg4 15.Bd3 — 백이 e4 폰을 지켰어요","h":"e4의 백 폰을 누가 지키고 있나요? e1 룩 앞을 e2 비숍이 막고 있어요.","x":"실제 경기에서는 14...Bg4를 두었고, 백이 Bd3으로 e4 폰을 지켰어요. 14...Nxe4로 폰을 공짜로 잡을 수 있었어요."},{"t":"룩을 잡아라","mv":"47수 · 서아 차례","f":"5n2/4k3/6RP/5K2/4P3/8/8/8 b","o":"b","L":[["f8g6"]],"main":"Nxg6","h":"흑 나이트가 갈 수 있는 칸에 백 룩이 있어요.","x":"실제 경기에서도 47...Nxg6로 룩을 잡았어요. 잘했어요! 다만 그 뒤 백 h폰이 퀸이 되어 졌어요. 폰이 끝줄에 가까울 땐 폰부터 막아야 해요."}]},{"id":61,"tag":"[isunyou7][2026-11-27][XotaC] (61)","d":"11/27","op":"XotaC","c":"백","r":"승","tc":"3분+2초 블리츠","note":"서아(백) vs XotaC · 3분+2초 블리츠 · 21수 만에 상대 시간패로 승. 잘 둔 장면과 룩을 잃은 장면이에요.","P":[{"t":"룩을 잡아라","mv":"17수 · 서아 차례","f":"2k2b1r/p1p4p/1q3p1n/3r1b2/6p1/PN4B1/1PP2PPP/R2Q1RK1 w","o":"w","L":[["d1d5"]],"main":"Qxd5","h":"d5의 흑 룩을 지켜 주는 흑 말이 있나요?","x":"실제 경기에서도 17.Qxd5로 룩을 공짜로 잡았어요. 잘했어요!"},{"t":"f1 룩이 위험해","mv":"19수 · 서아 차례","f":"2k2b1r/p1p4p/1q3p1n/3Q4/3N2p1/P2b2B1/1P3PPP/R4RK1 w","o":"w","L":[["d5a8"],["f1e1"],["f1c1"],["a1e1"]],"main":"Qa8+ 또는 f1 룩 옮기기(Rfe1·Rfc1)","W":["d4e6","d3f1"],"ws":"19.Ne6? Bxf1 — f1 룩을 잃었어요","h":"d3의 흑 비숍이 대각선으로 어디를 노리고 있나요?","x":"실제 경기에서는 19.Ne6을 두었고 19...Bxf1로 룩을 잃었어요. 19.Qa8+로 체크하거나 f1 룩을 먼저 옮겼어야 해요."}]},{"id":60,"tag":"[isunyou7][2026-11-27][Mahir272727] (60)","d":"11/27","op":"Mahir272727","c":"백","r":"패","tc":"3분+2초 블리츠","note":"서아(백) vs Mahir272727 · 3분+2초 블리츠 · 41수 시간패. 한 수 메이트를 두 번 놓쳤어요.","P":[{"t":"한 수 메이트 (1)","mv":"32수 · 서아 차례","f":"3rk3/R4R2/4p2p/4P3/7r/4K3/6PP/8 w","o":"w","L":[["a7e7"]],"main":"Rae7#","W":["f7e7","e8f8"],"ws":"32.Rfe7+ Kf8 — 32.Rae7#이었으면 바로 메이트였어요","h":"룩 두 개가 7번째 줄에 있어요. 어느 룩으로 체크해야 흑 킹이 도망갈 곳이 없을까요?","x":"실제 경기에서는 32.Rfe7+를 두었고 흑 킹이 f8로 피했어요. 32.Rae7#이면 f7 룩이 f8을 막고 있어서 바로 메이트예요."},{"t":"한 수 메이트 (2)","mv":"37수 · 서아 차례","f":"6k1/R3R3/7p/4P3/4r1r1/5KP1/7P/8 w","o":"w","L":[["e7e8"],["a7a8"]],"main":"Re8# 또는 Ra8#","W":["e7f7","h6h5"],"ws":"37.Rf7 h5 — 37.Re8#이었으면 바로 메이트였어요","h":"흑 킹은 맨 뒷줄에 있고, 백 룩 하나가 7번째 줄을 막고 있어요.","x":"실제 경기에서는 37.Rf7을 두었어요. 37.Re8#이나 Ra8#이면 다른 룩이 7번째 줄을 막아 바로 메이트예요. 이 경기는 결국 시간패로 졌어요. 메이트가 있는지 먼저 찾는 습관을 들여요!"}]},{"id":59,"tag":"[isunyou7][2026-11-27][caranguejovelho] (59)","d":"11/27","op":"caranguejovelho","c":"흑","r":"패","tc":"3분+2초 블리츠","note":"caranguejovelho(백) vs 서아(흑) · 3분+2초 블리츠 · 54수 시간패. 룩 끝내기에서 놓친 장면 2개예요.","P":[{"t":"꼬치 공격","mv":"46수 · 서아 차례","f":"8/8/1R2K1kp/1P4p1/6P1/5r1P/8/8 b","o":"b","L":[["f3f6"]],"main":"Rf6+","W":["f3h3","e6d7"],"ws":"46...Rxh3 47.Kd7 — 폰 하나만 잡았어요","h":"백 킹과 백 룩이 같은 6번째 줄에 있어요. 흑 룩으로 체크하면?","x":"실제 경기에서는 46...Rxh3로 폰을 잡았어요. 46...Rf6+로 체크하면 백 킹이 비켜야 하고, 그 뒤 Rxb6로 백 룩을 잡을 수 있었어요(꼬치 공격). f6 룩은 흑 킹이 지켜 줘요."},{"t":"체크로 시간 벌기","mv":"53수 · 서아 차례","f":"8/1PK5/4R2p/6pk/1r6/8/8/8 b","o":"b","L":[["b4c4"]],"main":"Rc4+","W":["g5g4","e6b6"],"ws":"53...g4 54.Rb6 — b폰이 퀸이 되는 걸 막지 못했어요","h":"백 b7 폰이 곧 퀸이 돼요. 체크를 하면서 b폰 뒤로 룩을 보낼 수 있을까요?","x":"실제 경기에서는 53...g4를 두었고, 백이 Rb6으로 b폰을 지켜 결국 졌어요. 53...Rc4+로 먼저 체크해서 백 킹을 움직이게 하고 b폰을 막는 게 좋았어요."}]},{"id":58,"tag":"[isunyou7][2026-11-27][mixxer007] (58)","d":"11/27","op":"mixxer007","c":"백","r":"패","tc":"3분+2초 블리츠","note":"서아(백) vs mixxer007 · 3분+2초 블리츠 · 35수 체크메이트로 패. 퀸 교환과 메이트 위기 장면이에요.","P":[{"t":"퀸을 바꾸지 마","mv":"16수 · 서아 차례","f":"r4rk1/pbpp3p/1p2p1p1/4P3/4q3/2P1B3/P1P1QPPP/R4RK1 w","o":"w","L":[["f2f4"]],"main":"f4","W":["e2f3","e4f3"],"ws":"16.Qf3? Qxf3 17.gxf3 — 킹 앞 폰이 깨졌어요","h":"퀸을 f3에 두면 흑이 퀸을 바꾸고, 백 g폰이 f3으로 끌려와요. 킹 앞이 약해지지 않게 하려면?","x":"실제 경기에서는 16.Qf3을 두었고, 퀸을 바꾼 뒤 17...Bxf3으로 폰을 잃고 킹이 약해졌어요. 16.f4로 버티면 균형이 맞았어요."},{"t":"g5 칸을 지켜라","mv":"19수 · 서아 차례","f":"r5k1/p1pp3p/1p2p1p1/4Pr2/2P5/4Bb2/P1P2P1P/R4RK1 w","o":"w","L":[["e3h6"],["e3d2"],["e3c1"],["f1e1"],["f1c1"],["f1b1"],["a1e1"],["a1c1"],["a1b1"],["c4c5"],["h2h3"],["c2c3"],["a2a3"],["h2h4"],["a2a4"]],"main":"e3 비숍을 그대로 두거나 g5를 지키는 칸으로(Bh6·Bd2·Bc1)","W":["e3d4","c7c5"],"ws":"19.Bd4?? c5 — 19...Rg5#이었으면 바로 메이트였어요","h":"흑 룩이 g5로 오면 g파일 체크예요. 지금 g5 칸을 지키는 백 말은 무엇인가요?","x":"실제 경기에서는 19.Bd4를 두었는데, 19...Rg5#로 바로 메이트당할 수 있었어요(상대가 놓쳤어요). e3 비숍이 g5를 지키고 있었으니 비숍을 그대로 두면 돼요."}]},{"id":57,"tag":"[isunyou7][2026-11-25][Zimmy_2003] (57)","d":"11/25","op":"Zimmy_2003","c":"흑","r":"패","tc":"3분+2초 블리츠","note":"Zimmy_2003(백) vs 서아(흑) · 3분+2초 블리츠 · 69수 체크메이트로 패. 놓친 체크와 포크 장면이에요.","P":[{"t":"체크하며 폰 잡기","mv":"25수 · 서아 차례","f":"3r4/p1pq2k1/bp1p2pr/3Pp2n/4P2N/2NP1P1R/PP4Q1/1K5R b","o":"b","L":[["a6d3"]],"main":"Bxd3+","W":["h6h8","h4f5"],"ws":"25...Rhh8 26.Nf5+ — 백이 먼저 공격했어요","h":"a6 흑 비숍의 대각선 끝에 백 킹이 있어요. 그 사이에 무엇이 있나요?","x":"실제 경기에서는 25...Rhh8을 두었어요. 25...Bxd3+로 d3 폰을 잡으며 체크할 수 있었어요."},{"t":"나이트 포크","mv":"27수 · 서아 차례","f":"3r3r/p1pq4/bp1p1kp1/3PpN1n/4P3/2NP1P1R/PPK3Q1/7R b","o":"b","L":[["h5f4"]],"main":"Nf4","W":["d8g8","f5g3"],"ws":"27...Rdg8 28.Ng3 — 기회를 놓쳤어요","h":"h5 흑 나이트가 한 번에 백 퀸과 룩을 함께 노릴 수 있는 칸이 있어요.","x":"실제 경기에서는 27...Rdg8을 두었어요. 27...Nf4면 g2의 백 퀸과 h3의 백 룩을 동시에 공격해서(포크) 룩을 얻을 수 있었어요."}]},{"id":56,"tag":"[isunyou7][2026-11-24][PhamThiHaNhi] (56)","d":"11/24","op":"PhamThiHaNhi","c":"백","r":"승","tc":"3분+2초 블리츠","note":"서아(백) vs PhamThiHaNhi · 3분+2초 블리츠 · 42수 만에 상대 기권으로 승. 잘 둔 장면과 더 빨리 이길 수 있던 장면이에요.","P":[{"t":"룩 바꾸기","mv":"29수 · 서아 차례","f":"r7/2R1r1p1/p5kp/1p1p4/3P4/5P2/PP4PP/6K1 w","o":"w","L":[["c7e7"]],"main":"Rxe7","h":"c7 백 룩이 e7 흑 룩을 잡을 수 있어요. 잡지 않으면 어떻게 될까요?","x":"실제 경기에서도 29.Rxe7로 룩을 잡았어요. 잘했어요! 다른 수를 두면 흑 룩이 백 룩을 잡아요."},{"t":"폰을 퀸으로","mv":"40수 · 서아 차례","f":"r5k1/PR6/7p/3p2p1/1p1P4/5P2/6PP/6K1 w","o":"w","L":[["b7b8"]],"main":"Rb8+","W":["g1f2","b4b3"],"ws":"40.Kf2 b3 — 한 수 늦어졌어요","h":"a7 폰이 a8로 가는 길을 흑 룩이 막고 있어요. 체크하면서 그 룩을 끌어낼 수 있을까요?","x":"실제 경기에서는 40.Kf2를 두었다가 다음 수에 Rb8+를 두었어요. 40.Rb8+ Rxb8 41.axb8=Q+로 바로 퀸을 만들 수 있었어요."}]},{"id":55,"tag":"[isunyou7][2026-11-23][lilbrohe] (55)","d":"11/23","op":"lilbrohe","c":"흑","r":"승","tc":"3분+2초 블리츠","note":"lilbrohe(백) vs 서아(흑) · 3분+2초 블리츠 · 26수 체크메이트로 승. 잘 둔 장면과 놓친 한 수 메이트예요.","P":[{"t":"나이트를 잡아라","mv":"20수 · 서아 차례","f":"r4rk1/1bNn1ppp/4q3/b1p1p3/p3P2P/P2P1NP1/2PBQP2/2KR3R b","o":"b","L":[["a5c7"]],"main":"Bxc7","h":"c7에 들어온 백 나이트가 흑 퀸과 룩을 노려요. 잡을 수 있는 흑 말이 있어요.","x":"실제 경기에서도 20...Bxc7로 나이트를 잡았어요. 잘했어요!"},{"t":"한 수 메이트","mv":"22수 · 서아 차례","f":"r4rk1/1bbn1ppp/8/2p1p1NQ/p3P2P/P2P2P1/q1PB1P2/2KR3R b","o":"b","L":[["a2a1"]],"main":"Qa1#","W":["h7h6","g3g4"],"ws":"22...h6 23.g4 — 22...Qa1#이었으면 바로 메이트였어요","h":"백 킹(c1) 주변 칸이 자기 말로 막혀 있어요. 흑 퀸으로 체크할 곳을 찾아요.","x":"실제 경기에서는 22...h6을 두었어요. 22...Qa1#이면 백 킹이 갈 곳이 없어서 바로 메이트였어요. 다음 수에도 Qa1#이 있었는데 그때도 놓쳤어요. 체크를 먼저 찾아봐요!"}]},{"id":54,"tag":"[isunyou7][2026-11-23][khanNASAR1] (54)","d":"11/23","op":"khanNASAR1","c":"흑","r":"패","tc":"3분+2초 블리츠","note":"khanNASAR1(백) vs 서아(흑) · 3분+2초 블리츠 · 41수 시간패. 룩을 잃은 장면과 놓친 나이트예요.","P":[{"t":"폰을 움직이지 마","mv":"34수 · 서아 차례","f":"4k2r/4b3/4np1p/3n4/3BN3/r1P2P2/6PN/2R2K1R b","o":"b","L":[["e6d4"],["h8g8"],["h8f8"],["h8h7"],["e8f8"],["e8d8"],["e8f7"],["e8d7"],["e7d8"],["e6g5"],["a3a8"],["a3a6"],["a3a5"],["a3a4"],["a3b3"],["a3a2"],["h6h5"]],"main":"Nxd4 (f6 폰은 그대로 두기)","W":["f6f5","d4h8"],"ws":"34...f5? 35.Bxh8 — h8 룩을 잃었어요","h":"d4의 백 비숍이 대각선으로 h8 룩을 노리고 있어요. 지금 그 길을 막고 있는 건 무엇인가요?","x":"실제 경기에서는 34...f5를 두었고, 길이 열려 35.Bxh8로 룩을 잃었어요. f6 폰이 막고 있었으니 그대로 두고, 34...Nxd4로 비숍을 잡는 게 가장 좋았어요."},{"t":"나이트를 잡아라","mv":"35수 · 서아 차례","f":"4k2B/4b3/4n2p/3n1p2/4N3/r1P2P2/6PN/2R2K1R b","o":"b","L":[["f5e4"]],"main":"fxe4","W":["e7g5","e4g5"],"ws":"35...Bg5 36.Nxg5 — 나이트를 잡지 못했어요","h":"f5 흑 폰 바로 앞 대각선에 백 나이트가 있어요.","x":"실제 경기에서는 35...Bg5를 두었고 36.Nxg5로 비숍까지 바꿨어요. 35...fxe4로 나이트를 공짜로 잡을 수 있었어요."}]}],
+gunwoo:[{"id":49,"tag":"[isunyou9][2026-12-10][vinny123456789111] (49)","d":"12/10","op":"vinny123456789111","c":"흑","r":"승","tc":"10분 래피드","note":"vinny123456789111(백) vs 건우(흑) · 10분 래피드 · 20수 체크메이트로 승. 잘 둔 장면 1개, 놓친 장면 1개예요.","P":[{"t":"퀸을 잡아라","mv":"14수 · 건우 차례","f":"r1b1k2r/ppp2ppp/2n5/3p4/3P1PQ1/3BP1qP/PP1K4/RNB4n b","o":"b","L":[["c8g4"]],"main":"Bxg4","h":"백 퀸이 g4로 나왔어요. g4 칸을 노리는 흑 말이 있나요?","x":"실제 경기에서도 14...Bxg4로 퀸을 잡았어요. 멋져요! 15.hxg4로 비숍을 내줬지만, 퀸(9점)과 비숍(3점)을 바꿨으니 크게 이득이에요."},{"t":"체크로 비숍 잡기","mv":"18수 · 건우 차례","f":"r3k2r/ppp2ppp/2n5/1B1p4/3PnPP1/3KP3/PP4q1/RNB5 b","o":"b","L":[["g2f1","d3c2","f1b5"]],"main":"Qf1+ → Qxb5","W":["a7a6","b5a4"],"ws":"18...a6? Ba4 — 비숍이 도망갔어요","h":"흑 퀸으로 체크하면 백 킹이 갈 곳은 한 칸뿐이에요. 그다음 b5 비숍은 누가 지키나요?","x":"실제 경기에서는 18...a6로 비숍을 쫓았고 19.Ba4로 비숍이 도망갔어요. 18...Qf1+ 19.Kc2 Qxb5로 체크하면서 비숍을 공짜로 잡을 수 있었어요. 체크로 킹을 먼저 움직이게 한 뒤 남은 말을 잡는 수를 찾아봐요!"}]},{"id":48,"tag":"[isunyou9][2026-12-08][ChillyBear4] (48)","d":"12/08","op":"ChillyBear4","c":"백","r":"패","tc":"10분+5초 래피드","note":"건우(백) vs ChillyBear4 · 10분+5초 래피드 · ChillyBear4에게 44수 체크메이트로 패. 말을 잃은 장면 2개예요.","P":[{"t":"나이트가 노려져요","mv":"11수 · 건우 차례","f":"r1b1k2r/ppp1q1bp/2n5/6p1/4p3/2N2N2/PPP1PPPP/R2QKB1R w","o":"w","L":[["f3d2"]],"main":"Nd2","W":["f3d4","c6d4"],"ws":"11.Nd4? Nxd4 — 나이트를 잃었어요","h":"흑 e4 폰이 f3 나이트를 공격해요. d4 칸은 흑 나이트와 g7 비숍이 노리고 있어요.","x":"실제 경기에서는 11.Nd4로 피했는데 11...Nxd4로 나이트를 잃었어요(퀸으로 다시 잡으면 g7 비숍이 잡아요). 11.Nd2로 피하면 안전했어요."},{"t":"비숍이 위험해","mv":"34수 · 건우 차례","f":"3r3k/1p5p/8/6p1/p3p1P1/qBb1P3/5P1P/1R3K1R w","o":"w","L":[["b3c2"]],"main":"Bc2","W":["f1e2","d8d2"],"ws":"34.Ke2? Rd2+ — 결국 비숍을 잃었어요","h":"a4 흑 폰이 b3 비숍을 공격하고 있어요.","x":"실제 경기에서는 34.Ke2를 두었고 34...Rd2+ 뒤 비숍을 잃었어요. 34.Bc2로 비숍을 먼저 피하는 게 좋았어요."}]},{"id":47,"tag":"[isunyou9][2026-12-07][Leonthe5th] (47)","d":"12/07","op":"Leonthe5th","c":"백","r":"승","tc":"10분 래피드","note":"건우(백) vs Leonthe5th · 10분 래피드 · Leonthe5th에게 64수 체크메이트로 승. 더 좋은 수와 잘 둔 포크예요.","P":[{"t":"폰 잡고 두 개 노리기","mv":"12수 · 건우 차례","f":"r1Qqkbnr/pp3ppp/2n5/1B2p3/1P6/P3PN2/2P2PPP/R1B1K2R w","o":"w","L":[["c8b7"]],"main":"Qxb7","W":["b5c6","b7c6"],"ws":"12.Bxc6+ bxc6 — 더 큰 기회가 있었어요","h":"c8 백 퀸이 b7 폰을 잡으면 무엇을 함께 노리게 될까요?","x":"실제 경기에서는 12.Bxc6+를 두었어요(나쁘지 않아요). 12.Qxb7이면 폰을 잡으면서 a8 룩과 c6 나이트를 함께 노려 더 크게 이길 수 있었어요."},{"t":"나이트 포크","mv":"16수 · 건우 차례","f":"3q1bnr/pQr1kppp/8/4N3/1P6/P3P3/2P2PPP/R1B1K2R w","o":"w","L":[["e5c6"]],"main":"Nc6+","h":"e5 나이트가 체크하면서 d8 흑 퀸도 노릴 수 있는 칸이 있어요.","x":"실제 경기에서도 16.Nc6+로 킹과 퀸을 함께 공격했어요(포크). 잘했어요!"}]},{"id":46,"tag":"[isunyou9][2026-12-07][PurposefulMansion] (46)","d":"12/07","op":"PurposefulMansion","c":"흑","r":"승","tc":"10분 래피드","note":"건우(흑) vs PurposefulMansion · 10분 래피드 · PurposefulMansion을 7수 만에 이김(상대가 게임을 떠남). 잘 둔 장면 2개예요.","P":[{"t":"공격 시작","mv":"6수 · 건우 차례","f":"r1bqk2r/pppp1pp1/2n2n1p/2b1p3/4P3/5N2/PPPPQPPP/RNB1KB1R b","o":"b","L":[["c6d4"],["f6g4"]],"main":"Nd4 (Ng4도 좋아요)","h":"흑 나이트로 백 퀸을 쫓거나 약한 칸(c2·f2)을 노려 봐요.","x":"실제 경기에서도 6...Nd4로 퀸을 공격하고 c2를 노렸어요. 잘했어요! 6...Ng4로 f2를 노리는 것도 좋은 수예요."},{"t":"나이트 포크","mv":"7수 · 건우 차례","f":"r1bqk2r/pppp1pp1/5n1p/2b1p3/3nP3/4QN2/PPPP1PPP/RNB1KB1R b","o":"b","L":[["d4c2"]],"main":"Nxc2+","h":"d4 나이트가 체크하면서 백 퀸과 룩도 노릴 수 있는 칸이 있어요.","x":"실제 경기에서도 7...Nxc2+로 킹·퀸·룩을 한꺼번에 공격했고(포크), 상대가 게임을 떠났어요."}]},{"id":45,"tag":"[isunyou9][2026-12-01][apexetor] (45)","d":"12/01","op":"apexetor","c":"백","r":"승","tc":"10분 래피드","note":"건우(백) vs apexetor · 10분 래피드 · apexetor를 15수 만에 이김(상대가 게임을 떠남). 잘 둔 장면 2개예요.","P":[{"t":"비숍을 잡아라","mv":"10수 · 건우 차례","f":"r1bqk2r/pppp1ppp/1b6/3P4/NP1pn3/P7/2P2PPP/R1BQKB1R w","o":"w","L":[["a4b6"],["d1d3"],["d1g4"]],"main":"Nxb6 (Qd3·Qg4도 좋아요)","h":"a4 나이트 바로 옆에 흑 비숍이 있어요.","x":"실제 경기에서도 10.Nxb6으로 비숍을 잡았어요. 잘했어요!"},{"t":"공짜 퀸","mv":"15수 · 건우 차례","f":"r1b2rk1/pp1pqppp/1p6/1n1P4/1P6/P3QP2/2P1B1PP/R1B1K2R w","o":"w","L":[["e3e7"]],"main":"Qxe7","h":"흑 퀸이 백 퀸 앞에 서 있어요. 지켜 주는 말이 있나요?","x":"실제 경기에서도 15.Qxe7로 흑 퀸을 공짜로 잡았어요. 최고예요!"}]},{"id":44,"tag":"[isunyou9][2026-11-28][AdnanAlsari] (44)","d":"11/28","op":"AdnanAlsari","c":"흑","r":"승","tc":"10분+5초 래피드","note":"건우(흑) vs AdnanAlsari · 10분+5초 래피드 · AdnanAlsari에게 47수 체크메이트로 승. 잘 둔 장면 2개예요.","P":[{"t":"다시 잡기","mv":"15수 · 건우 차례","f":"r3k2r/ppp2ppp/2B5/2b3P1/2p5/6P1/PPPP3P/RNB1K3 b","o":"b","L":[["b7c6"]],"main":"bxc6","h":"백 비숍이 c6의 흑 나이트를 잡았어요.","x":"실제 경기에서도 15...bxc6로 비숍을 다시 잡았어요. 잘했어요!"},{"t":"공짜 비숍","mv":"40수 · 건우 차례","f":"3R4/2p3pk/2p5/2B1r3/5K2/2P5/7r/8 b","o":"b","L":[["e5c5"]],"main":"Rxc5","h":"e5 흑 룩이 c5의 백 비숍을 잡을 수 있어요. 지켜 주는 말이 있나요?","x":"실제 경기에서도 40...Rxc5로 비숍을 공짜로 잡았고, 47수에 메이트로 이겼어요!"}]},{"id":43,"tag":"[isunyou9][2026-11-27][M4tthus] (43)","d":"11/27","op":"M4tthus","c":"백","r":"패","tc":"10분+5초 래피드","note":"건우(백) vs M4tthus · 10분+5초 래피드 · M4tthus에게 91수 체크메이트로 패. 나이트와 룩을 잃은 장면이에요.","P":[{"t":"나이트를 지켜라","mv":"15수 · 건우 차례","f":"r2q2k1/p1pp2pp/b1n5/1Np1pr2/P7/3P1N2/1PPQ1P1P/2KR3R w","o":"w","L":[["f3g1"],["f3e1"],["d2e3"],["d2e2"]],"main":"Ng1·Ne1로 피하거나 Qe3·Qe2로 지키기","W":["d1g1","f5f3"],"ws":"15.Rdg1? Rxf3 — 나이트를 잃었어요","h":"f5 흑 룩이 f3 나이트를 노려요. 나이트를 지키는 백 말이 있나요?","x":"실제 경기에서는 15.Rdg1을 두었고 15...Rxf3로 나이트를 잃었어요. 나이트를 피하거나 퀸으로 지켰어야 해요."},{"t":"f파일 룩 싸움","mv":"21수 · 건우 차례","f":"5rk1/p2p2pp/n7/2p1p3/P7/3P4/1PP2r1P/2K3RR w","o":"w","L":[["g1g5"],["g1g4"],["g1g3"],["g1e1"],["g1d1"],["c1b1"]],"main":"Rg5 등 f1로 가지 않기","W":["g1f1","f2f1"],"ws":"21.Rf1? Rxf1+ 22.Rxf1 Rxf1+ — 룩을 잃었어요","h":"흑 룩 두 개가 f파일에 있어요. f1에서 룩을 바꾸면 몇 개가 남을까요?","x":"실제 경기에서는 21.Rf1을 두었고, 룩을 바꾼 뒤 흑 룩이 하나 더 남아 백 룩을 잃었어요. 상대 룩이 둘일 땐 같은 줄에서 바꾸지 말아요."}]},{"id":42,"tag":"[isunyou9][2026-11-22][eplannn251] (42)","d":"11/22","op":"eplannn251","c":"백","r":"승","tc":"10분 래피드","note":"건우(백) vs eplannn251 · 10분 래피드 · eplannn251에게 40수 체크메이트로 승. 한 수 메이트를 두 번 놓쳤어요.","P":[{"t":"한 수 메이트 (1)","mv":"35수 · 건우 차례","f":"Q7/p2k3p/1pN4R/3p1p2/1Pn5/b3n2K/P1P5/R7 w","o":"w","L":[["a8d8"]],"main":"Qd8#","W":["a8b7","d7e8"],"ws":"35.Qb7+ Ke8 — 35.Qd8#이었으면 바로 메이트였어요","h":"c6 백 나이트가 지켜 주는 칸 중에 퀸이 체크할 곳이 있어요.","x":"실제 경기에서는 35.Qb7+를 두었어요. 35.Qd8#이면 c6 나이트가 퀸을 지켜 바로 메이트였어요. 결국 40수에 메이트로 이겼어요!"},{"t":"한 수 메이트 (2)","mv":"36수 · 건우 차례","f":"4k3/pQ5p/1pN4R/3p1p2/1Pn5/b3n2K/P1P5/R7 w","o":"w","L":[["b7e7"]],"main":"Qe7#","W":["h6e6","e8f8"],"ws":"36.Re6+ Kf8 — 36.Qe7#이었으면 바로 메이트였어요","h":"c6 나이트가 지키는 칸으로 퀸이 들어가요.","x":"실제 경기에서는 36.Re6+를 두었어요. 36.Qe7#이면 나이트가 퀸을 지켜 바로 메이트였어요."}]},{"id":41,"tag":"[isunyou9][2026-11-16][VToodles] (41)","d":"11/16","op":"VToodles","c":"흑","r":"패","tc":"10분 래피드","note":"건우(흑) vs VToodles · 10분 래피드 · VToodles에게 44수 체크메이트로 패. 퀸과 룩을 잃은 장면이에요.","P":[{"t":"퀸 앞을 막아라","mv":"8수 · 건우 차례","f":"r1b1kb1r/1pp1pppp/p1n2n2/qN1p4/2PP4/4PN2/PP1B1PPP/R2QKB1R b","o":"b","L":[["c6b4"]],"main":"Nb4","W":["a6b5","d2a5"],"ws":"8...axb5?? 9.Bxa5 — 퀸을 잃었어요","h":"d2 백 비숍이 b4 칸을 지나 a5 흑 퀸을 노려요. 그 길을 막을 수 있을까요?","x":"실제 경기에서는 8...axb5로 나이트를 잡았는데 9.Bxa5로 퀸을 잃었어요. 8...Nb4로 비숍 길을 막으면 퀸이 안전했어요."},{"t":"룩을 피해라","mv":"12수 · 건우 차례","f":"4kb1r/2p1pppp/2p2n2/r2p1b2/3P4/4PN2/PP1Q1PPP/R3KB1R b","o":"b","L":[["a5a8"],["a5a7"],["a5a4"]],"main":"Ra8 (Ra7·Ra4도 좋아요)","W":["f6e4","d2a5"],"ws":"12...Ne4? 13.Qxa5 — 룩을 잃었어요","h":"d2 백 퀸이 a5 흑 룩을 노리고 있어요.","x":"실제 경기에서는 12...Ne4로 퀸을 공격했지만 13.Qxa5로 룩을 잃었어요. 내 말이 공격받으면 먼저 피해요."}]},{"id":40,"tag":"[isunyou9][2026-11-15][jakegette] (40)","d":"11/15","op":"jakegette","c":"흑","r":"패","tc":"10분 래피드","note":"건우(흑) vs jakegette · 10분 래피드 · jakegette에게 5수 만에 기권패. 똑같은 상황이라 기권할 필요가 없었어요.","P":[{"t":"폰 되찾기 준비","mv":"3수 · 건우 차례","f":"rnbqkb1r/pppp1ppp/5n2/4N3/4P3/8/PPPP1PPP/RNBQKB1R b","o":"b","L":[["d8e7"],["f6e4"],["f8d6"]],"main":"Qe7 (Nxe4·Bd6도 좋아요)","h":"백 나이트가 e5 폰을 잡았어요. 흑도 폰을 되찾을 방법이 있어요.","x":"실제 경기에서도 3...Qe7로 나이트를 공격해 폰을 되찾을 준비를 했어요. 잘했어요!"},{"t":"폰 되찾기","mv":"4수 · 건우 차례","f":"rnb1kb1r/ppppqppp/5n2/8/4P3/5N2/PPPP1PPP/RNBQKB1R b","o":"b","L":[["e7e4"],["f6e4"]],"main":"Qxe4+ (Nxe4도 좋아요)","h":"e4의 백 폰을 지키는 말이 없어요.","x":"실제 경기에서도 4...Qxe4+로 폰을 되찾았어요. 그런데 5.Be2 뒤에 기권했어요. 이 장면은 똑같은 상황이라 기권할 필요가 없었어요. 끝까지 둬 봐요!"}]},{"id":39,"tag":"[isunyou9][2026-11-15][ptjulio] (39)","d":"11/15","op":"ptjulio","c":"백","r":"승","tc":"10분 래피드","note":"건우(백) vs ptjulio · 10분 래피드 · ptjulio에게 24수 체크메이트로 승. 나이트를 잃은 장면과 멋진 포크예요.","P":[{"t":"c3 나이트를 지켜라","mv":"6수 · 건우 차례","f":"r1b1kbnr/pp1npppp/2p5/3p4/3PPB2/2N2P2/PqP3PP/R2QKBNR w","o":"w","L":[["f4d2"],["c3a4"],["c3e2"],["g1e2"],["e1d2"]],"main":"Bd2 등 c3 지키기","W":["a1b1","b2c3"],"ws":"6.Rb1? Qxc3+ — 나이트를 잃었어요","h":"b2 흑 퀸이 c3 나이트를 노려요. 지금 c3를 지키는 말이 있나요?","x":"실제 경기에서는 6.Rb1로 퀸을 쫓았는데 6...Qxc3+로 나이트를 잃었어요. 6.Bd2로 지키거나 나이트를 옮겼어야 해요."},{"t":"킹과 퀸 포크","mv":"14수 · 건우 차례","f":"r1bk1bnr/pp1npppp/2p5/6q1/5N2/5p2/P1PQ2PP/1R2KB1R w","o":"w","L":[["f4e6"]],"main":"Ne6+","h":"f4 나이트가 체크하면서 g5 흑 퀸도 노릴 수 있어요.","x":"실제 경기에서도 14.Ne6+로 킹과 퀸을 함께 공격했고(포크), 15.Qxg5로 퀸을 잡았어요. 잘했어요!"}]},{"id":38,"tag":"[isunyou9][2026-11-14][knightmare3011] (38)","d":"11/14","op":"knightmare3011","c":"흑","r":"패","tc":"10분 래피드","note":"건우(흑) vs knightmare3011 · 10분 래피드 · knightmare3011에게 4수 만에 체크메이트로 패(스콜라 메이트).","P":[{"t":"f7을 지켜라","mv":"3수 · 건우 차례","f":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b","o":"b","L":[["g8h6"],["g8f6"],["d8e7"],["d8f6"],["f7f6"]],"main":"Nf6 (Nh6·Qe7·Qf6·f6도 좋아요)","W":["c6d4","f3f7"],"ws":"3...Nd4?? 4.Qxf7# — 4수 만에 메이트당했어요","h":"백 퀸(f3)과 비숍(c4)이 함께 f7을 노려요.","x":"실제 경기에서는 3...Nd4를 두었고 4.Qxf7#로 메이트당했어요(스콜라 메이트). f7을 지키거나 막는 수를 둬야 해요."},{"t":"상대의 메이트 찾기","mv":"4수 · 상대 쪽에서 풀기","f":"r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5Q2/PPPP1PPP/RNB1K1NR w","o":"b","L":[["f3f7"]],"main":"Qxf7#","h":"백 차례예요. 퀸이 f7을 잡으면?","x":"상대는 4.Qxf7#로 이겼어요. 이게 스콜라 메이트예요. 처음에 f7은 킹만 지키고 있어서 약해요. 꼭 기억해요!"}]},{"id":37,"tag":"[isunyou9][2026-11-14][MXKING170CC] (37)","d":"11/14","op":"MXKING170CC","c":"백","r":"무","tc":"10분 래피드","note":"건우(백) vs MXKING170CC · 10분 래피드 · MXKING170CC와 47수 스테일메이트로 무승부. 나이트와 룩을 잃은 장면이에요.","P":[{"t":"체크가 다 좋진 않아","mv":"11수 · 건우 차례","f":"rn2kb1r/pp1b1p1p/5n2/3p2p1/2N5/8/PPP1PPPP/R3KBNR w","o":"w","L":[["c4e5"],["c4e3"],["c4a3"],["c4d2"]],"main":"Ne5 등 안전한 칸으로","W":["c4d6","f8d6"],"ws":"11.Nd6+? Bxd6 — 나이트를 공짜로 잃었어요","h":"흑 d5 폰이 c4 나이트를 노려요. d6로 체크하면 누가 잡을 수 있을까요?","x":"실제 경기에서는 11.Nd6+로 체크했지만 f8 비숍이 나이트를 잡았어요. 체크라고 다 좋은 건 아니에요. 안전한 칸으로 피해요."},{"t":"킹 옆 나이트 잡기","mv":"30수 · 건우 차례","f":"r5k1/pp5p/4p3/8/6p1/Pn6/1Pn2bPP/1K5R w","o":"w","L":[["b1c2"]],"main":"Kxc2","W":["h1c1","b3c1"],"ws":"30.Rc1? Nxc1 — 룩을 잃었어요","h":"킹 바로 옆 c2에 흑 나이트가 있어요. 지켜 주는 말이 있나요?","x":"실제 경기에서는 30.Rc1을 두었고 30...Nxc1로 룩을 잃었어요. 30.Kxc2로 나이트를 잡을 수 있었어요."}]},{"id":36,"tag":"[isunyou9][2026-11-13][FrankBoy321] (36)","d":"11/13","op":"FrankBoy321","c":"백","r":"승","tc":"5분 블리츠","note":"건우(백) vs FrankBoy321 · 5분 블리츠 · FrankBoy321에게 18수 만에 상대 시간패로 승. 포크와 그다음 수예요.","P":[{"t":"킹과 룩 포크","mv":"5수 · 건우 차례","f":"rn1qkb1r/ppp1pppp/8/1N1p1b2/3PnB2/8/PPP1PPPP/R2QKBNR w","o":"w","L":[["b5c7"]],"main":"Nxc7+","h":"b5 나이트가 체크하면서 a8 룩도 노릴 수 있어요.","x":"실제 경기에서도 5.Nxc7+로 킹과 룩을 함께 공격했어요(포크). 잘했어요!"},{"t":"포크 다음엔 잡기","mv":"6수 · 건우 차례","f":"rn1q1b1r/ppNkpppp/8/3p1b2/3PnB2/8/PPP1PPPP/R2QKBNR w","o":"w","L":[["c7a8"]],"main":"Nxa8","W":["f2f3","e7e5"],"ws":"6.f3 e5 — 룩을 잡을 기회를 놓쳤어요","h":"포크한 뒤에는 무엇을 잡아야 할까요?","x":"실제 경기에서는 6.f3을 두었고, 그 뒤 흑이 c7 나이트를 잡았어요. 6.Nxa8로 룩을 바로 잡았으면 더 좋았어요."}]},{"id":35,"tag":"[isunyou9][2026-11-12][Sarak-Sasmuan] (35)","d":"11/12","op":"Sarak-Sasmuan","c":"흑","r":"승","tc":"10분 래피드","note":"건우(흑) vs Sarak-Sasmuan · 10분 래피드 · Sarak-Sasmuan에게 18수 체크메이트로 승. 공짜 나이트와 놓친 한 수 메이트예요.","P":[{"t":"공짜 나이트","mv":"4수 · 건우 차례","f":"r1bqk1nr/pppp1ppp/2n5/2b1p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b","o":"b","L":[["d8g5"]],"main":"Qxg5","W":["d7d5","c4d5"],"ws":"4...d5 5.Bxd5 — 공짜 나이트를 놓쳤어요","h":"g5의 백 나이트를 지켜 주는 말이 있나요?","x":"실제 경기에서는 4...d5를 두었어요(나중에 6...Qxg5로 잡긴 했어요). 4...Qxg5로 바로 나이트를 공짜로 잡을 수 있었어요."},{"t":"한 수 메이트","mv":"16수 · 건우 차례","f":"r3k1nr/p1p2ppp/8/1pb1p3/1nq1P3/K1P2P1B/PP1P2PP/RNBQ3R b","o":"b","L":[["b4c2"]],"main":"Nc2#","W":["b4a6","b2b4"],"ws":"16...Na6+ 17.b4 — 16...Nc2#이었으면 바로 메이트였어요","h":"백 킹이 a3까지 나왔어요. b4 나이트가 체크할 수 있는 칸은?","x":"실제 경기에서는 16...Na6+를 두었고 18수에 Qxb4#로 이겼어요. 16...Nc2#이면 바로 메이트였어요."}]},{"id":34,"tag":"[isunyou9][2026-11-11][wloly] (34)","d":"11/11","op":"wloly","c":"백","r":"무","tc":"10분 래피드","note":"건우(백) vs wloly · 10분 래피드 · wloly와 76수 스테일메이트로 무승부. 놓친 포크와 비숍을 잃은 장면이에요.","P":[{"t":"킹과 룩 포크","mv":"12수 · 건우 차례","f":"rn2k2r/ppp2ppp/5n2/1N1p4/3Pp3/2PQ1P1P/Pq2PP2/1R2KB1R w","o":"w","L":[["b5c7"]],"main":"Nxc7+","W":["f3e4","d5e4"],"ws":"12.fxe4 dxe4 — 포크를 한 수 늦게 했어요","h":"b5 나이트가 체크하면서 a8 룩도 노릴 수 있는 칸이 있어요.","x":"실제 경기에서는 12.fxe4를 두었고 다음 수에 Nxc7+를 두었어요. 12.Nxc7+로 바로 포크하는 게 더 좋았어요."},{"t":"비숍을 피해라","mv":"37수 · 건우 차례","f":"8/pBk4p/6p1/5p2/r7/8/P4K2/1R6 w","o":"w","L":[["b7d5"],["b1b2"]],"main":"Bd5 (Rb2도 좋아요)","W":["b1c1","c7b7"],"ws":"37.Rc1+? Kxb7 — 비숍을 잃었어요","h":"흑 킹 바로 옆에 백 비숍이 있어요.","x":"실제 경기에서는 37.Rc1+로 체크했지만 37...Kxb7로 비숍을 잃었어요. 37.Bd5로 피하거나 Rb2로 지켰어야 해요."}]},{"id":33,"tag":"[isunyou9][2026-11-10][leaves7] (33)","d":"11/10","op":"leaves7","c":"흑","r":"무","tc":"10분 래피드","note":"건우(흑) vs leaves7 · 10분 래피드 · leaves7과 52수 스테일메이트로 무승부. 잘 둔 장면 2개예요.","P":[{"t":"룩을 잡아라","mv":"14수 · 건우 차례","f":"r3kb1r/2p2ppp/p7/3p4/3NR3/8/PPPP2PP/R1BQ2K1 b","o":"b","L":[["d5e4"]],"main":"dxe4","h":"e4에 백 룩이 들어왔어요. 잡을 수 있는 흑 말이 있나요?","x":"실제 경기에서도 14...dxe4로 룩을 잡았어요. 잘했어요!"},{"t":"안전한 칸으로","mv":"16수 · 건우 차례","f":"r3k2r/2p2ppp/p7/2b5/3NQ3/8/PPPP2PP/R1B3K1 b","o":"b","L":[["e8d7"]],"main":"Kd7","h":"백 퀸이 e파일로 체크했어요. 킹이 갈 수 있는 칸 중 어디가 가장 안전할까요?","x":"실제 경기에서도 16...Kd7로 피했어요. 잘했어요!"}]},{"id":32,"tag":"[isunyou9][2026-11-09][LiamSmith07] (32)","d":"11/09","op":"LiamSmith07","c":"백","r":"패","tc":"10분 래피드","note":"건우(백) vs LiamSmith07 · 10분 래피드 · LiamSmith07에게 31수 체크메이트로 패. 잘 둔 장면과 퀸을 잃은 장면이에요.","P":[{"t":"다시 잡기","mv":"9수 · 건우 차례","f":"r1bqk2r/ppp2ppp/2nbp3/8/3Pn3/2P1BP2/PP4PP/R2QKBNR w","o":"w","L":[["f3e4"]],"main":"fxe4","h":"e4에 흑 나이트가 있어요. 잡을 수 있는 백 말이 있나요?","x":"실제 경기에서도 9.fxe4로 나이트를 잡았어요. 잘했어요!"},{"t":"f파일을 조심해","mv":"18수 · 건우 차례","f":"r4rk1/p1p1q1pp/2b5/8/3Pp3/2P5/PP1Q2PP/R3K2R w","o":"w","L":[["d2e3"],["d2e2"],["d2c2"],["d2d1"],["d2c1"],["h1g1"],["h1f1"],["e1e2"],["e1d1"],["a1d1"],["a1c1"],["a1b1"],["d4d5"],["c3c4"],["h2h3"],["b2b3"],["a2a3"],["h2h4"],["b2b4"],["a2a4"]],"main":"Qe3·Qe2 등 퀸을 f4에 두지 않기","W":["d2f4","f8f4"],"ws":"18.Qf4?? Rxf4 — 퀸을 잃었어요","h":"f8 흑 룩이 f파일 전체를 보고 있어요. 퀸을 어디에 두면 위험할까요?","x":"실제 경기에서는 18.Qf4를 두었고 18...Rxf4로 퀸을 잃었어요. 퀸을 옮기기 전에 그 칸을 상대 말이 노리는지 꼭 확인해요."}]},{"id":31,"tag":"[isunyou9][2026-11-08][smellyunqi] (31)","d":"11/08","op":"smellyunqi","c":"흑","r":"패","tc":"10분 래피드","note":"건우(흑) vs smellyunqi · 10분 래피드 · smellyunqi에게 17수 만에 기권패. 나이트와 퀸을 잃은 장면이에요.","P":[{"t":"나이트가 노려져요","mv":"6수 · 건우 차례","f":"r1bqk2r/ppp2ppp/2n2n2/2bPp1N1/2B5/2N5/PPPP1PPP/R1BQK2R b","o":"b","L":[["f6d5"],["c6b8"],["c6e7"],["c6a5"],["c6d4"],["c6b4"]],"main":"Nxd5 또는 c6 나이트 피하기","W":["c5b4","d5c6"],"ws":"6...Bb4 7.dxc6 — 나이트를 잃었어요","h":"d5 백 폰이 c6 나이트를 노려요.","x":"실제 경기에서는 6...Bb4를 두었고 7.dxc6로 나이트를 잃었어요. 6...Nxd5로 폰을 잡거나 나이트를 피했어야 해요."},{"t":"맞공격하기","mv":"8수 · 건우 차례","f":"r1bqk2r/ppp2Npp/2P2n2/4p3/2B5/2b5/PPPP1PPP/R1BQK2R b","o":"b","L":[["c8g4"]],"main":"Bg4","W":["f6g4","f7d8"],"ws":"8...Ng4? 9.Nxd8 — 퀸을 잃었어요","h":"f7 백 나이트가 d8 퀸과 h8 룩을 함께 노려요(포크). 흑도 백 퀸을 공격할 수 있을까요?","x":"실제 경기에서는 8...Ng4를 두었고 9.Nxd8로 퀸을 잃었어요. 8...Bg4로 백 퀸을 맞공격하면 손해를 줄일 수 있었어요."}]},{"id":30,"tag":"[isunyou9][2026-11-07][Frozpike] (30)","d":"11/07","op":"Frozpike","c":"백","r":"패","tc":"10분 래피드","note":"건우(백) vs Frozpike · 10분 래피드 · Frozpike에게 32수 체크메이트로 패. 비숍을 잃은 장면과 잘 둔 장면이에요.","P":[{"t":"c파일을 조심해","mv":"29수 · 건우 차례","f":"2r1k2r/1R3ppp/8/q3P3/pb1n4/3B2P1/P6P/3K3R w","o":"w","L":[["d3a6"],["h1g1"],["h1f1"]],"main":"Ba6 (Rg1·Rf1도 좋아요)","W":["d3c4","c8c4"],"ws":"29.Bc4? Rxc4 — 비숍을 잃었어요","h":"c8 흑 룩이 c파일을 따라 어디까지 보나요?","x":"실제 경기에서는 29.Bc4를 두었고 29...Rxc4로 비숍을 잃었어요. 29.Ba6으로 룩을 공격하는 게 좋았어요."},{"t":"룩을 잡아라","mv":"31수 · 건우 차례","f":"1R5r/4kppp/8/q3P3/pbrn4/6P1/P6P/3K3R w","o":"w","L":[["b8h8"]],"main":"Rxh8","h":"b8 백 룩과 같은 줄에 흑 룩이 있어요.","x":"실제 경기에서도 31.Rxh8로 룩을 잡았어요. 잘했어요! 하지만 그 뒤 백 킹이 위험해져 메이트당했어요."}]}],
+seongho:[{"id":900,"tag":"[bsh1668][2026-12-09][SimpleRM] (900)","d":"12/09","op":"SimpleRM","c":"흑","r":"패","tc":"10분 래피드","note":"SimpleRM(백) vs 성호(흑) · 10분 래피드 · 27수 체크메이트로 패. 비숍을 잃은 장면, 퀸을 잃은 장면, 메이트를 피할 수 있었던 장면이에요. (경기 번호는 대략 센 번호예요)","P":[{"t":"비숍을 지켜라","mv":"9수 · 성호 차례","f":"rn1q1rk1/pp3ppp/2pbpn2/3p4/2PP4/2N1PNB1/PP2QPPP/R3K2R b","o":"b","L":[["g7g6"],["h7h6"],["h7h5"],["d5c4"],["c6c5"],["b7b6"],["a7a6"],["a7a5"],["f8e8"],["d8e7"],["d8d7"],["d8c7"],["f6h5"],["f6g4"],["f6e8"],["f6e4"],["b8a6"],["g8h8"],["d6g3"],["d6e7"],["d6c7"],["d6b4"]],"main":"Bxg3 또는 Qc7·Qe7처럼 d6 비숍 지키기","W":["d8a5","g3d6"],"ws":"9...Qa5? 10.Bxd6 — 비숍을 공짜로 잃었어요","h":"g3의 백 비숍이 d6의 흑 비숍을 노려요. 지금 d6을 지키는 흑 말은 d8 퀸 하나뿐이에요.","x":"실제 경기에서는 9...Qa5를 두었고, 퀸이 d6을 더 이상 지키지 못해서 10.Bxd6로 비숍을 공짜로 잃었어요. 9...Bxg3로 먼저 바꾸거나 Qc7·Qe7처럼 d6을 계속 지키면 괜찮았어요. 퀸을 옮기기 전에 그 퀸이 지키던 말이 있는지 꼭 봐요!"},{"t":"g7도 지키고 퀸도 지키고","mv":"22수 · 성호 차례","f":"r2r2k1/p4ppp/2p1p2P/8/1q2N1Q1/4p3/PP3P2/R4K1R b","o":"b","L":[["b4b2"]],"main":"Qxb2","W":["g7g6","e4f6","g8h8","g4b4"],"ws":"22...g6? 23.Nf6+ Kh8 24.Qxb4 — 퀸을 잃었어요","h":"백 퀸이 h6 폰의 도움으로 g7을 노려요. 그리고 e4 나이트가 비키면 g4 백 퀸과 b4 흑 퀸 사이 길이 열려요. 두 가지를 한 번에 해결하는 수는?","x":"실제 경기에서는 22...g6로 메이트는 막았지만, 23.Nf6+로 나이트가 체크하며 비키자 g4 퀸이 b4 흑 퀸을 노리게 되어 24.Qxb4로 퀸을 잃었어요. 22...Qxb2면 폰을 잡으면서 퀸이 b2-g7 대각선으로 g7을 지키고, 4번째 줄에서도 빠져나와요."},{"t":"메이트를 막아라","mv":"26수 · 성호 차례","f":"2rr3k/p2N1p1p/2p1p1pP/8/8/2Q5/PP3p2/R4K1R b","o":"b","L":[["e6e5"]],"main":"e5","W":["h8g8","c3g7"],"ws":"26...Kg8?? 27.Qg7# — 메이트당했어요","h":"나이트가 비키면서 c3 백 퀸이 대각선으로 체크했어요. 킹은 g7로 갈 수 없어요(h6 폰). 퀸과 킹 사이를 막아 봐요. 어느 폰으로 막아야 할까요?","x":"실제 경기에서는 26...Kg8을 두었고 27.Qg7#로 메이트당했어요. 26...f6으로 막아도 27.Qxf6+ Kg8 28.Qg7#이에요. 26...e5로 막아야 바로 메이트를 피할 수 있었어요."}]},{"id":899,"tag":"[bsh1668][2026-12-09][pukarjha] (899)","d":"12/09","op":"pukarjha","c":"백","r":"무","tc":"10분 래피드","note":"성호(백) vs pukarjha · 10분 래피드 · 69수 기물 부족 무승부. 상대 퀸을 공짜로 잡을 수 있었던 장면 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"숨어 있는 퀸 공격","mv":"22수 · 성호 차례","f":"r1b1k2r/1p5p/p3p2n/5pN1/3q1B2/3B3P/PP3PP1/R2Q1RK1 w","o":"w","L":[["d3b5","a6b5","d1d4"],["d3b5","e8f8","d1d4"],["d3b5","e8d8","d1d4"],["d3b5","e8e7","d1d4"],["d3b5","c8d7","d1d4"],["d3b5","d4d7","b5d7"]],"main":"Bb5+ → Qxd4","W":["a1b1","d4f4"],"ws":"22.Rb1? Qxf4 — 오히려 비숍을 잃었어요","h":"d3 비숍이 비켜서면 d1 퀸과 d4 흑 퀸 사이 길이 열려요. 체크하면서 비키면 더 좋겠죠?","x":"실제 경기에서는 22.Rb1을 두었고 22...Qxf4로 비숍을 잃었어요. 22.Bb5+로 체크하면서 비숍이 비키면 d1 퀸이 d4 흑 퀸을 그대로 잡아요(23.Qxd4). 이렇게 앞의 말이 비키며 뒤의 말이 공격하는 걸 '디스커버드 어택'이라고 해요."},{"t":"공짜 퀸을 잡아라","mv":"33수 · 성호 차례","f":"1k5r/1p5p/p1b1N1rn/2q2p1Q/2B5/6PP/PP3P2/2R1R1K1 w","o":"w","L":[["e6c5"]],"main":"Nxc5","W":["c4a6","c5b6"],"ws":"33.Bxa6? Qb6 — 퀸이 도망갔어요","h":"흑 퀸이 c5로 왔어요. e6 백 나이트가 뛸 수 있는 칸을 모두 세어 보세요.","x":"실제 경기에서는 33.Bxa6로 폰을 잡았고 33...Qb6로 흑 퀸이 도망갔어요. 33.Nxc5로 나이트가 퀸을 공짜로 잡을 수 있었어요. 상대가 수를 두면 '내가 잡을 수 있는 말이 있나?'부터 살펴봐요!"}]},{"id":898,"tag":"[bsh1668][2026-12-08][Erkoras] (898)","d":"12/08","op":"Erkoras","c":"흑","r":"패","tc":"10분 래피드","note":"성호(흑) vs Erkoras · 10분 래피드 · 39수 만에 기권패. 나이트를 잃은 장면 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"나이트를 피해라","mv":"20수 · 성호 차례","f":"r5k1/p4ppp/4pn2/qp6/1n6/PP1P3P/1KPR1PP1/Q6R b","o":"b","L":[["b4c6"],["b4a6"],["b4d5"],["b4a2"]],"main":"Nc6 등 안전한 칸으로","W":["b4d3","d2d3"],"ws":"20...Nxd3+? 21.Rxd3 — 나이트를 잃었어요","h":"a3 백 폰이 b4 나이트를 공격하고 있어요. d3 폰은 룩이 지켜요.","x":"실제 경기에서는 20...Nxd3+로 폰을 잡았지만 21.Rxd3로 나이트를 잃었어요. 지켜진 폰을 잡지 말고 나이트를 안전한 칸으로 피했어야 해요."},{"t":"체크하며 피하기","mv":"35수 · 성호 차례","f":"4R1Q1/p5p1/4p1k1/7p/1K6/1Pn4P/q5P1/8 b","o":"b","L":[["c3d5"]],"main":"Nd5+","W":["a7a5","b4c3"],"ws":"35...a5+? 36.Kxc3 — 나이트를 잃었어요","h":"c3 흑 나이트를 백 킹이 노려요. 체크하면서 피할 수 있을까요?","x":"실제 경기에서는 35...a5+를 두었고 36.Kxc3로 나이트를 잃었어요. 35...Nd5+로 체크하며 나이트를 피했어야 해요."}]},{"id":897,"tag":"[bsh1668][2026-12-08][aliyarro] (897)","d":"12/08","op":"aliyarro","c":"백","r":"패","tc":"10분 래피드","note":"성호(백) vs aliyarro · 10분 래피드 · 이기고 있다가 퀸을 잃고 시간패. 더 좋은 잡기와 퀸을 잃은 장면이에요. (경기 번호는 대략 센 번호예요)","P":[{"t":"어느 말로 잡을까","mv":"24수 · 성호 차례","f":"2r2r2/1p1p3k/p5p1/P2n3p/2B2q2/1Q6/1P3PPP/3R1RK1 w","o":"w","L":[["c4d5"]],"main":"Bxd5","W":["d1d5","b7b5"],"ws":"24.Rxd5 b5 — 비숍이 쫓겨났어요","h":"d5 흑 나이트를 잡을 수 있는 백 말이 두 개 있어요. 룩으로 잡으면 c4 비숍은 어떻게 될까요?","x":"실제 경기에서는 24.Rxd5로 잡았고, 24...b5로 c4 비숍이 쫓겨났어요. 24.Bxd5로 잡으면 비숍이 b7 폰을 노리는 좋은 자리에 서요."},{"t":"체크가 다 좋진 않아","mv":"36수 · 성호 차례","f":"3r4/2q5/p5Bk/Pp5p/3Q1P2/6P1/1P5P/4R1K1 w","o":"w","L":[["d4f6"],["d4e4"]],"main":"Qf6 (Qe4도 좋아요)","W":["d4h8","d8h8"],"ws":"36.Qh8+?? Rxh8 — 퀸을 공짜로 잃었어요","h":"h8 칸은 d8 흑 룩이 지키고 있어요.","x":"실제 경기에서는 36.Qh8+를 두었는데 d8 흑 룩이 퀸을 잡았어요. 36.Qf6처럼 안전한 칸에서 공격을 이어 가면 이기고 있었어요."}]},{"id":896,"tag":"[bsh1668][2026-12-08][CalalAbdullayev] (896)","d":"12/08","op":"CalalAbdullayev","c":"흑","r":"패","tc":"10분 래피드","note":"성호(흑) vs CalalAbdullayev · 10분 래피드 · 46수 시간패. 잘 막은 장면과 놓친 비숍이에요. (경기 번호는 대략 센 번호예요)","P":[{"t":"체크 막기","mv":"13수 · 성호 차례","f":"rn1q4/pp3kpp/2p2n2/4p3/1b6/1Q5P/PPPP2P1/R1B1K2R b","o":"b","L":[["f6d5"]],"main":"Nd5","h":"b3 백 퀸이 대각선으로 흑 킹(f7)에게 체크했어요. 사이를 막을 말이 있나요?","x":"실제 경기에서도 13...Nd5로 막았어요. 잘했어요!"},{"t":"비숍을 잡아라","mv":"20수 · 성호 차례","f":"r2q3k/pp1n1Qpp/2p5/3n4/3b1B2/7P/PP4P1/R3KR2 b","o":"b","L":[["d5f4"],["d8h4"],["d4b2"]],"main":"Nxf4 (Qh4+·Bxb2도 좋아요)","W":["d8f8","f7d7"],"ws":"20...Qf8 21.Qxd7 — 나이트를 잃었어요","h":"d5 흑 나이트가 f4의 백 비숍을 잡을 수 있어요.","x":"실제 경기에서는 20...Qf8로 퀸을 바꾸려 했는데 21.Qxd7로 나이트를 잃었어요. 20...Nxf4로 비숍을 먼저 잡았어야 해요."}]},{"id":895,"tag":"[bsh1668][2026-12-08][araviara] (895)","d":"12/08","op":"araviara","c":"백","r":"승","tc":"10분 래피드","note":"성호(백) vs araviara · 10분 래피드 · 20수 만에 상대 기권으로 승. 잘 둔 장면 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"다시 잡기","mv":"5수 · 성호 차례","f":"rnbqk1nr/ppp2ppp/4p3/3p4/3P1b2/2N1P3/PPP2PPP/R2QKBNR w","o":"w","L":[["e3f4"]],"main":"exf4","h":"흑 비숍이 f4에서 백 비숍을 잡았어요.","x":"실제 경기에서도 5.exf4로 다시 잡았어요. 잘했어요!"},{"t":"공짜 퀸","mv":"15수 · 성호 차례","f":"r1b2rk1/p1q2ppp/4p3/1N1pN3/3P1n2/P2Q4/1PP2PPP/R4RK1 w","o":"w","L":[["b5c7"]],"main":"Nxc7","h":"b5 나이트가 c7 흑 퀸을 잡을 수 있어요.","x":"실제 경기에서도 15.Nxc7로 퀸을 잡았고 결국 이겼어요. 최고예요!"}]},{"id":894,"tag":"[bsh1668][2026-12-07][Mike_W07] (894)","d":"12/07","op":"Mike_W07","c":"흑","r":"패","tc":"10분 래피드","note":"성호(흑) vs Mike_W07 · 10분 래피드 · 34수 체크메이트로 패. 놓친 기회 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"체크하며 비숍 노리기","mv":"12수 · 성호 차례","f":"rnb1k2r/pp3ppp/2p1p3/q5B1/2P5/P2Q3N/P3KP1P/R4B1R b","o":"b","L":[["a5e5"]],"main":"Qe5+","h":"흑 퀸이 체크하면서 g5 비숍도 노릴 수 있는 칸이 있어요.","x":"실제 경기에서는 12...O-O를 두었어요. 12...Qe5+면 체크하면서 g5 비숍을 함께 노려 비숍을 얻을 수 있었어요."},{"t":"공짜 퀸","mv":"19수 · 성호 차례","f":"rn2r1k1/pp3p1p/2p3p1/4pbq1/1BP1Q3/P2K4/P4P1P/R4BR1 b","o":"b","L":[["g5g1"],["f5e4"]],"main":"Bxe4+ (Qxg1도 좋아요)","W":["g5f6","e4f5"],"ws":"19...Qf6? 20.Qxf5 — 비숍을 잃었어요","h":"f5 흑 비숍 바로 옆에 백 퀸이 있어요!","x":"실제 경기에서는 19...Qf6을 두었고 20.Qxf5로 비숍을 잃었어요. 19...Bxe4+로 퀸을 잡을 수 있었어요."}]},{"id":893,"tag":"[bsh1668][2026-12-06][ayushmeena2209] (893)","d":"12/06","op":"ayushmeena2209","c":"백","r":"패","tc":"10분 래피드","note":"성호(백) vs ayushmeena2209 · 10분 래피드 · 71수 시간패. 지켜진 말을 잡다가 손해 본 장면 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"지켜진 폰","mv":"13수 · 성호 차례","f":"r1b1k2r/p1p1pp1p/p5p1/3Nb3/8/8/PPP2PPP/2KR2NR w","o":"w","L":[["d5b4"],["d5e3"],["d5c3"],["g1h3"],["g1f3"],["g1e2"],["d1d3"],["d1d2"],["d1f1"],["d1e1"],["c1d2"],["c1b1"],["h2h3"],["g2g3"],["f2f3"],["c2c3"],["b2b3"],["a2a3"],["h2h4"],["f2f4"],["c2c4"],["b2b4"],["a2a4"]],"main":"Nb4·Ne3 등 (Nxc7+는 손해)","W":["d5c7","e5c7"],"ws":"13.Nxc7+? Bxc7 — 나이트를 잃었어요","h":"c7 폰은 e5 흑 비숍이 지키고 있어요.","x":"실제 경기에서는 13.Nxc7+로 폰을 잡았는데 비숍이 나이트를 잡았어요. 지켜진 폰을 나이트로 잡으면 손해예요."},{"t":"룩을 지켜라","mv":"16수 · 성호 차례","f":"r1b1k1r1/p1b1pp1p/p7/6p1/8/5N2/PPP2PPP/2KRR3 w","o":"w","L":[["f3e5"],["e1e4"],["e1e3"],["e1e2"],["e1h1"],["e1f1"],["d1d5"],["d1d4"],["d1d3"],["d1d2"],["c1d2"],["c1b1"],["h2h3"],["g2g3"],["c2c3"],["b2b3"],["a2a3"],["h2h4"],["c2c4"],["b2b4"],["a2a4"]],"main":"Ne5·Re4 등 (Re5는 손해)","W":["e1e5","c7e5"],"ws":"16.Re5? Bxe5 — 룩을 잃었어요","h":"e5 칸은 c7 흑 비숍이 노리고 있어요.","x":"실제 경기에서는 16.Re5를 두었고 16...Bxe5로 룩을 잃었어요. 상대 말이 노리는 칸에 룩을 두지 마세요."}]},{"id":892,"tag":"[bsh1668][2026-12-06][yafcper] (892)","d":"12/06","op":"yafcper","c":"흑","r":"승","tc":"10분 래피드","note":"성호(흑) vs yafcper · 10분 래피드 · 27수 만에 승(상대가 게임을 떠남). 잘 둔 장면 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"공짜 폰","mv":"19수 · 성호 차례","f":"r1b1k2r/2q1bp1n/2p5/p3p1p1/P1B1Pp2/2N2N1P/2P2P2/R1Q2RK1 b","o":"b","L":[["c8h3"],["h7f8"],["e7b4"]],"main":"Bxh3 (Nf8·Bb4도 좋아요)","h":"h3의 백 폰을 지키는 말이 없어요.","x":"실제 경기에서도 19...Bxh3로 폰을 잡고 공격을 시작했어요. 잘했어요!"},{"t":"마무리","mv":"26수 · 성호 차례","f":"r3k2r/4bp1n/2p5/p1q1p3/P1B1Ppb1/2N2N2/2P1K3/1RQR4 b","o":"b","L":[["g4f3"],["c5c4"]],"main":"Bxf3+ (Qxc4+도 좋아요)","h":"백 킹이 e2에 나와 있어요. 체크하면서 말을 잡을 수 있어요.","x":"실제 경기에서도 26...Bxf3+로 나이트를 잡았고, 상대가 게임을 떠났어요."}]},{"id":891,"tag":"[bsh1668][2026-12-06][Jayden2099999] (891)","d":"12/06","op":"Jayden2099999","c":"백","r":"승","tc":"10분 래피드","note":"성호(백) vs Jayden2099999 · 10분 래피드 · 36수 체크메이트로 승. 잘 둔 장면과 놓친 한 수 메이트예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"퀸 잡기","mv":"20수 · 성호 차례","f":"3r1k2/p2nr1pp/4Q3/8/8/2N5/PPP3PP/2K1R1NR w","o":"w","L":[["e6e7"]],"main":"Qxe7+","h":"e7 흑 룩을 누가 지키나요? 킹뿐이라면?","x":"실제 경기에서도 20.Qxe7+로 룩을 잡았어요(킹은 지킬 수 없어요). 잘했어요!"},{"t":"한 수 메이트","mv":"30수 · 성호 차례","f":"8/p3Q1pp/6k1/4R3/4N3/8/PPP3PP/2K3NR w","o":"w","L":[["e7e6"]],"main":"Qe6#","W":["g1f3","h7h5"],"ws":"30.Nf3 h5 — 30.Qe6#이었으면 바로 메이트였어요","h":"흑 킹(g6) 주변 칸을 백 룩과 나이트가 막고 있어요. 퀸이 체크할 곳은?","x":"실제 경기에서는 30.Nf3을 두었고 36수에 메이트했어요. 30.Qe6#이면 바로 메이트였어요."}]},{"id":890,"tag":"[bsh1668][2026-12-06][ahm234a] (890)","d":"12/06","op":"ahm234a","c":"백","r":"승","tc":"10분 래피드","note":"성호(백) vs ahm234a · 10분 래피드 · 19수 만에 승(상대가 게임을 떠남). 다시 잡기 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"다시 잡기 (1)","mv":"13수 · 성호 차례","f":"rnbqk1r1/ppp3b1/3p2Np/8/4P1p1/2N3n1/PPP2PPP/R2QKB1R w","o":"w","L":[["h2g3"],["f2g3"],["f1b5"],["f1c4"],["d1d5"]],"main":"hxg3 (fxg3도 좋아요)","h":"흑 나이트가 g3에서 백 비숍을 잡았어요.","x":"실제 경기에서도 13.hxg3로 나이트를 다시 잡았어요. 잘했어요!"},{"t":"다시 잡기 (2)","mv":"14수 · 성호 차례","f":"rnbqk1r1/ppp5/3p2Np/8/4P1p1/2b3P1/PPP2PP1/R2QKB1R w","o":"w","L":[["b2c3"]],"main":"bxc3","h":"흑 비숍이 c3에서 체크하며 나이트를 잡았어요.","x":"실제 경기에서도 14.bxc3로 비숍을 다시 잡았어요. 잘했어요!"}]},{"id":889,"tag":"[bsh1668][2026-12-05][dinarobongtubo] (889)","d":"12/05","op":"dinarobongtubo","c":"흑","r":"승","tc":"10분 래피드","note":"성호(흑) vs dinarobongtubo · 10분 래피드 · 44수 만에 상대 기권으로 승. 놓친 한 수 메이트와 폰 승진이에요. (경기 번호는 대략 센 번호예요)","P":[{"t":"한 수 메이트","mv":"39수 · 성호 차례","f":"1k6/1pr3pp/8/P7/1P6/3Bpp1P/7P/5K2 b","o":"b","L":[["c7c1"]],"main":"Rc1#","W":["c7e7","b4b5"],"ws":"39...Re7 40.b5 — 39...Rc1#이었으면 바로 메이트였어요","h":"백 킹(f1) 주변 칸(e2·f2·g2)을 흑 폰들이 막고 있어요.","x":"실제 경기에서는 39...Re7을 두었고 44수에 이겼어요. 39...Rc1#이면 바로 메이트였어요."},{"t":"폰을 밀어라","mv":"41수 · 성호 차례","f":"1k6/1p2r1pp/8/PP6/8/3B1p1P/4p2P/4K3 b","o":"b","L":[["f3f2"]],"main":"f2+","W":["g7g5","d3e2"],"ws":"41...g5 42.Bxe2 — e2 폰을 잃었어요","h":"f폰을 밀면 체크예요. 그다음 e폰이나 f폰이 퀸이 될 수 있어요.","x":"실제 경기에서는 41...g5를 두었고 42.Bxe2로 폰을 잃었어요(그래도 이겼어요). 41...f2+면 백 킹이 피해야 하고 폰이 퀸이 될 수 있었어요."}]},{"id":888,"tag":"[bsh1668][2026-12-05][Noob_zzPlayz] (888)","d":"12/05","op":"Noob_zzPlayz","c":"백","r":"승","tc":"10분 래피드","note":"성호(백) vs Noob_zzPlayz · 10분 래피드 · 50수 체크메이트로 승. 포크와 그다음 잡기예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"킹과 퀸 포크","mv":"8수 · 성호 차례","f":"r1b1kb1r/ppp2ppp/8/1N1qP3/4n3/8/PPP1PPPP/R3KBNR w","o":"w","L":[["b5c7"]],"main":"Nxc7+","h":"b5 나이트가 체크하면서 d5 흑 퀸과 a8 룩을 함께 노릴 수 있어요.","x":"실제 경기에서도 8.Nxc7+로 포크했어요. 잘했어요!"},{"t":"퀸을 잡아라","mv":"9수 · 성호 차례","f":"r1bk1b1r/ppN2ppp/8/3qP3/4n3/8/PPP1PPPP/R3KBNR w","o":"w","L":[["c7d5"]],"main":"Nxd5","h":"포크한 뒤에는 가장 큰 말을 잡아요.","x":"실제 경기에서도 9.Nxd5로 퀸을 잡았어요. 잘했어요!"}]},{"id":887,"tag":"[bsh1668][2026-12-05][CaijEr] (887)","d":"12/05","op":"CaijEr","c":"흑","r":"승","tc":"10분 래피드","note":"성호(흑) vs CaijEr · 10분 래피드 · 38수 체크메이트로 승. 잘 둔 체크와 놓친 폰이에요. (경기 번호는 대략 센 번호예요)","P":[{"t":"체크하며 공격","mv":"18수 · 성호 차례","f":"r3k1r1/ppq1b3/2p1pn2/4p3/4PP2/2N1B3/PPP4K/R2Q1R2 b","o":"b","L":[["f6g4"]],"main":"Ng4+","h":"흑 나이트가 체크하면서 e3 비숍도 노릴 수 있는 칸이 있어요.","x":"실제 경기에서도 18...Ng4+ 뒤 19...Nxe3로 비숍을 잡았어요. 잘했어요!"},{"t":"공짜 폰","mv":"29수 · 성호 차례","f":"8/pp2k3/2p1p3/4P3/NP2P2K/8/P1Pq4/8 b","o":"b","L":[["d2b4"]],"main":"Qxb4","W":["d2c2","a4c5"],"ws":"29...Qxc2 30.Nc5 — b4 폰도 공짜였어요","h":"b4 폰과 c2 폰 중 어느 폰을 잡으면 더 좋을까요? 백 나이트도 함께 노릴 수 있어요.","x":"실제 경기에서는 29...Qxc2를 두었어요(그래도 이겼어요). 29...Qxb4면 폰을 잡으면서 a4 나이트도 함께 노릴 수 있었어요."}]},{"id":886,"tag":"[bsh1668][2026-12-05][GeorgetheGoat21] (886)","d":"12/05","op":"GeorgetheGoat21","c":"흑","r":"승","tc":"3분+2초 블리츠","note":"성호(흑) vs GeorgetheGoat21 · 3분+2초 블리츠 · 13수 만에 상대 기권으로 승. 잘 둔 장면 2개예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"룩을 피해라","mv":"7수 · 성호 차례","f":"r1bqk2r/pp1nbpQp/2pp1n2/4p3/2B1P3/2NP4/PPP2PPP/R1B1K1NR b","o":"b","L":[["h8f8"]],"main":"Rf8","h":"g7의 백 퀸이 h8 룩과 f7을 노려요.","x":"실제 경기에서도 7...Rf8로 룩을 피했어요. 잘했어요!"},{"t":"공짜 퀸","mv":"8수 · 성호 차례","f":"r1bqkr1Q/pp1nbp1p/2pp1n2/4p3/2B1P3/2NP4/PPP2PPP/R1B1K1NR b","o":"b","L":[["f8h8"]],"main":"Rxh8","h":"백 퀸이 h8에 들어왔어요. 지켜 주는 말이 있나요?","x":"실제 경기에서도 8...Rxh8로 퀸을 잡았어요. 최고예요!"}]},{"id":885,"tag":"[bsh1668][2026-12-05][Itz_maruuu] (885)","d":"12/05","op":"Itz_maruuu","c":"백","r":"무","tc":"3분+2초 블리츠","note":"성호(백) vs Itz_maruuu · 3분+2초 블리츠 · 57수 반복으로 무승부. 잘 둔 장면과 놓친 룩이에요. (경기 번호는 대략 센 번호예요)","P":[{"t":"체크하며 폰 잡기","mv":"33수 · 성호 차례","f":"7r/pp6/4N2k/8/2P4p/8/PP3K2/7R w","o":"w","L":[["h1h4"]],"main":"Rxh4+","h":"h4 흑 폰을 잡으면 체크가 돼요.","x":"실제 경기에서도 33.Rxh4+로 폰을 잡았어요. 잘했어요!"},{"t":"룩을 지켜라","mv":"34수 · 성호 차례","f":"7r/pp6/4N1k1/8/2P4R/8/PP3K2/8 w","o":"w","L":[["h4h8"]],"main":"Rxh8","W":["c4c5","h8h4"],"ws":"34.c5? Rxh4 — 룩을 잃었어요","h":"h8 흑 룩과 h4 백 룩이 마주 보고 있어요.","x":"실제 경기에서는 34.c5를 두었고 34...Rxh4로 룩을 잃었어요. 34.Rxh8로 먼저 잡았으면 크게 이기고 있었어요."}]},{"id":884,"tag":"[bsh1668][2026-12-05][badplayer4777] (884)","d":"12/05","op":"badplayer4777","c":"백","r":"승","tc":"3분+2초 블리츠","note":"성호(백) vs badplayer4777 · 3분+2초 블리츠 · 9수 만에 상대 기권으로 승. 비숍 포크와 퀸 잡기예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"비숍 포크","mv":"5수 · 성호 차례","f":"1rbqkb1r/ppp1pppp/2n2n2/1N1p4/3P1B2/8/PPP1PPPP/R2QKBNR w","o":"w","L":[["f4c7"]],"main":"Bxc7","h":"f4 비숍이 c7 폰을 잡으면 d8 퀸과 b8 룩을 함께 노려요.","x":"실제 경기에서도 5.Bxc7로 퀸과 룩을 함께 노렸어요. 잘했어요!"},{"t":"퀸을 잡아라","mv":"6수 · 성호 차례","f":"1rbqkb1r/ppB1pppp/5n2/1N1p4/3n4/8/PPP1PPPP/R2QKBNR w","o":"w","L":[["c7d8"]],"main":"Bxd8","h":"흑이 d4 폰을 잡았어요. 그래도 가장 큰 말부터 잡아요.","x":"실제 경기에서도 6.Bxd8로 퀸을 잡았어요. 최고예요!"}]},{"id":883,"tag":"[bsh1668][2026-12-05][Eranigox] (883)","d":"12/05","op":"Eranigox","c":"흑","r":"패","tc":"10분 래피드","note":"성호(흑) vs Eranigox · 10분 래피드 · 28수 체크메이트로 패. 놓친 포크와 한 수 메이트예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"킹과 퀸 포크","mv":"18수 · 성호 차례","f":"r1b1k2r/Np2bp2/2pp3p/4p3/4PnNq/2QPB2P/PPP3P1/R4RK1 b","o":"b","L":[["f4e2"]],"main":"Ne2+","W":["c8g4","f1f4"],"ws":"18...Bxg4 19.Rxf4 — 포크 기회를 놓쳤어요","h":"f4 흑 나이트가 체크하면서 c3 백 퀸도 노릴 수 있는 칸이 있어요.","x":"실제 경기에서는 18...Bxg4를 두었고 19.Rxf4로 나이트를 잃었어요. 18...Ne2+면 킹과 퀸을 함께 공격해서 퀸을 얻을 수 있었어요."},{"t":"한 수 메이트","mv":"24수 · 성호 차례","f":"r3kb1Q/Np3p2/2pP3p/8/6q1/3P1p2/PPP2BP1/R5K1 b","o":"b","L":[["g4g2"]],"main":"Qxg2#","W":["f3g2","a1e1"],"ws":"24...fxg2 25.Re1+ — 24...Qxg2#이었으면 바로 메이트였어요","h":"f3 흑 폰이 g2를 지켜 줘요. 퀸으로 g2를 잡으면?","x":"실제 경기에서는 24...fxg2를 두었고 결국 메이트당했어요. 24...Qxg2#이면 바로 이겼어요."}]},{"id":882,"tag":"[bsh1668][2026-12-05][kodiguin2004] (882)","d":"12/05","op":"kodiguin2004","c":"흑","r":"승","tc":"10분 래피드","note":"성호(흑) vs kodiguin2004 · 10분 래피드 · 53수 체크메이트로 승. 잘 둔 체크와 놓친 한 수 메이트예요. (경기 번호는 대략 센 번호예요)","P":[{"t":"체크로 퀸 끌어내기","mv":"16수 · 성호 차례","f":"r1b1k1r1/pp1nbp2/1qpp3Q/3Pp3/4P3/2N2P2/PPP4P/2KR1BNR b","o":"b","L":[["e7g5"]],"main":"Bg5+","h":"비숍으로 체크하면 백 퀸이 잡아야 해요. 그다음엔?","x":"실제 경기에서도 16...Bg5+ 17.Qxg5 Rxg5로 비숍과 퀸을 바꿨어요. 잘했어요!"},{"t":"한 수 메이트","mv":"26수 · 성호 차례","f":"r3k3/pp3p2/3p4/3PPb2/q6r/8/PPP1BN1P/2KR3R b","o":"b","L":[["a4c2"]],"main":"Qxc2#","W":["d6e5","f2d3"],"ws":"26...dxe5 27.Nd3 — 26...Qxc2#이었으면 바로 메이트였어요","h":"f5 흑 비숍이 c2를 지켜 줘요.","x":"실제 경기에서는 26...dxe5를 두었고 53수에 이겼어요. 26...Qxc2#이면 바로 메이트였어요."}]},{"id":881,"tag":"[bsh1668][2026-12-05][ketcher2] (881)","d":"12/05","op":"ketcher2","c":"백","r":"패","tc":"10분 래피드","note":"성호(백) vs ketcher2 · 10분 래피드 · 34수 시간패. 다시 잡기와 놓친 공짜 퀸이에요. (경기 번호는 대략 센 번호예요)","P":[{"t":"다시 잡기","mv":"12수 · 성호 차례","f":"rnbq1rk1/1p3ppp/p3pn2/8/2p2B2/P2BPN2/2P2PPP/R2Q1RK1 w","o":"w","L":[["d3c4"]],"main":"Bxc4","h":"흑이 c4 폰을 잡았어요.","x":"실제 경기에서도 12.Bxc4로 다시 잡았어요. 잘했어요!"},{"t":"공짜 퀸","mv":"13수 · 성호 차례","f":"rnb2rk1/1pq2ppp/p3pn2/8/2B2B2/P3PN2/2P2PPP/R2Q1RK1 w","o":"w","L":[["f4c7"]],"main":"Bxc7","W":["f3e5","f8d8"],"ws":"13.Ne5 Rd8 — 공짜 퀸을 놓쳤어요","h":"f4 비숍의 대각선 끝을 따라가 보세요.","x":"실제 경기에서는 13.Ne5를 두었어요. 13.Bxc7로 흑 퀸을 공짜로 잡을 수 있었어요!"}]}]};
+const OWNERS=[["seoa","서아","isunyou7"],["gunwoo","건우","isunyou9"],["seongho","성호","bsh1668"]];
+let OWN="seoa",GAMES=DATA.seoa.slice(0,20);
+let gi=0,GAME=GAMES[0].tag,P=GAMES[0].P;
+const G={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎"};
+const KO={k:"킹",q:"퀸",r:"룩",b:"비숍",n:"나이트",p:"폰"};
+const $=id=>document.getElementById(id);
+let cur=0,bd,step,sel=null,last=null,lock=false,res,hintUsed,ST={};
+let WHO="seoa";
+const stKey=()=>"cpz-hub"+(WHO&&WHO!=="none"?"-"+WHO:"");
+function loadST(){try{ST=JSON.parse(localStorage.getItem(stKey())||"{}")||{}}catch(e){ST={}}}
+loadST();
+function useGame(i){gi=i;const g=GAMES[i];GAME=g.tag;P=g.P;const sv=ST[OWN+":"+g.id];
+  res=Array(P.length).fill(null);hintUsed=Array(P.length).fill(false);cur=0;
+  if(sv&&Array.isArray(sv.r)&&sv.r.length===P.length){res=sv.r;hintUsed=sv.h||hintUsed;cur=Math.min(sv.c|0,P.length-1)}
+  games()}
+function games(){$("games").innerHTML=GAMES.map((g,i)=>{const sv=ST[OWN+":"+g.id],ok=sv?sv.r.filter(x=>x===true).length:0;
+  return `<button class="gc ${i===gi?"on":""} ${g.r==="승"?"win":g.r==="패"?"loss":"draw"} ${sv&&sv.r.every(x=>x!==null)?"done":""}" data-g="${i}" aria-label="${g.id}번 경기 vs ${g.op} ${g.r}">${g.id}</button>`}).join("")}
+const save=()=>{ST[OWN+":"+GAMES[gi].id]={r:res,h:hintUsed,c:cur};try{localStorage.setItem(stKey(),JSON.stringify(ST))}catch(e){};games()};
+const side=()=>P[cur].f.split(" ")[1];let hist=[],wr=null,demoT=[],anim=null,drag=null,actx=null;
+function parse(f){const b={};f.split(" ")[0].split("/").forEach((row,ri)=>{let c=0;for(const ch of row){if(/\d/.test(ch))c+=+ch;else{b["abcdefgh"[c]+(8-ri)]=ch;c++}}});return b}
+const isW=ch=>ch===ch.toUpperCase();
+function nm(u){const p=bd[u.slice(0,2)];return KO[p.toLowerCase()]+" "+u.slice(0,2)+"→"+u.slice(2,4)}
+function draw(bad){
+  const flip=(P[cur].o||side())==="b",el=$("board");let h="";
+  for(let i=0;i<64;i++){
+    const r=flip?Math.floor(i/8)+1:8-Math.floor(i/8),c=flip?7-i%8:i%8,sq="abcdefgh"[c]+r,p=bd[sq];
+    const cls=["sq",(r+c)%2?"d":"l"];if(sel===sq)cls.push("s");if(last&&(last[0]===sq||last[1]===sq))cls.push("last");if(bad===sq)cls.push("bad");if(wr&&(wr[0]===sq||wr[1]===sq))cls.push("wr");
+    let inner=p?`<span class="pc ${isW(p)?"w":"b"}${p.toLowerCase()}"></span>`:"";
+    if(i>=56)inner+=`<span class="cr f">${"abcdefgh"[c]}</span>`;if(i%8===0)inner+=`<span class="cr r">${r}</span>`;
+    h+=`<button class="${cls.join(" ")}" data-sq="${sq}" aria-label="${sq}${p?" "+(isW(p)?"백 ":"흑 ")+KO[p.toLowerCase()]:""}"></button>`.replace("></button>",">"+inner+"</button>");
+  }
+  el.innerHTML=h;slide();
+}
+function msg(t,c){const m=$("msg");m.textContent=t;m.className=c||""}
+function load(i,demo){
+  {const st=$("stamp");if(st)st.classList.remove("show","big")}
+  demoT.forEach(clearTimeout);demoT=[];wr=null;
+  cur=i;bd=parse(P[i].f);step=0;hist=[];$("exp").style.display="none";sel=null;last=null;lock=false;
+  const s=side(),pz=P[i],n=(pz.L[0].length+1)/2;
+  $("turnI").className="turn "+s;$("turnI").innerHTML=`<span class="pc ${s}k"></span>`;$("turn").textContent=(s==="w"?"백 차례":"흑 차례");$("kind").textContent="· "+(i+1)+"번/"+P.length+"문제 · "+String(pz.mv).split(" · ")[0]+" ("+GAMES[gi].op+")";
+  const hn=$("hint");hn.style.display=hintUsed[i]?"block":"none";hn.textContent="힌트: "+pz.h;
+  $("moves").textContent="";
+  msg(pz.t+(n>1?" · 두 수 메이트":"")+(res[i]===null?"":res[i]?" · 맞힌 문제":" · 틀렸던 문제"));
+  draw();chips();save();
+  $("bWrong").style.display=P[i].W?"":"none";
+  if(demo&&P[i].W)playWrong();
+}
+function playWrong(){
+  const pz=P[cur];demoT.forEach(clearTimeout);demoT=[];
+  bd=parse(pz.f);step=0;hist=[];sel=null;last=null;wr=null;lock=true;$("moves").textContent="";$("exp").style.display="none";
+  msg("실제 경기에서 둔 수를 보여 줄게요…");draw();
+  pz.W.forEach((u,k)=>demoT.push(setTimeout(()=>{
+    const f=u.slice(0,2),t=u.slice(2,4);const cap=!!bd[t];bd[t]=bd[f];delete bd[f];anim=[f,t];snd(cap);
+    if(k===0){wr=[f,t];last=null}else{last=[f,t]}
+    draw();
+    if(k===pz.W.length-1)msg("실제 경기: "+pz.ws,"no");
+  },900+k*850)));
+  demoT.push(setTimeout(()=>{bd=parse(pz.f);wr=null;last=null;lock=false;draw();
+    msg("다시 그 장면이에요. 이번엔 더 좋은 수를 찾아 두세요!")},900+pz.W.length*850+2600));
+}
+function apply(u,noA){const f=u.slice(0,2),t=u.slice(2,4);const cap=!!bd[t];bd[t]=bd[f];delete bd[f];last=[f,t];anim=noA?null:[f,t];snd(cap)}
+function snd(cap){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain(),n=actx.createBiquadFilter();
+  o.type="triangle";o.frequency.setValueAtTime(cap?260:420,t);o.frequency.exponentialRampToValueAtTime(cap?90:160,t+.09);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(cap?.5:.35,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+(cap?.16:.1));
+  n.type="lowpass";n.frequency.value=1800;o.connect(n);n.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+function slide(){if(!anim)return;const [f,t]=anim;anim=null;const B=$("board");
+  const a=B.querySelector(`[data-sq="${f}"]`),b=B.querySelector(`[data-sq="${t}"]`),pc=b&&b.querySelector(".pc");if(!a||!pc||!pc.animate)return;
+  const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();b.classList.add("mv");
+  const an=pc.animate([{transform:`translate(${ra.left-rb.left}px,${ra.top-rb.top}px)`},{transform:"none"}],{duration:matchMedia("(prefers-reduced-motion:reduce)").matches?0:210,easing:"cubic-bezier(.25,.8,.35,1)"});
+  an.onfinish=()=>b.classList.remove("mv")}
+function logMove(u){const m=$("moves");m.textContent=(m.textContent?m.textContent+"  ·  ":"수순: ")+nm(u)}
+function showExp(){const e=$("exp");e.innerHTML="";const b=document.createElement("b");b.textContent="정답: "+P[cur].main;const p=document.createElement("p");p.textContent=P[cur].x;e.append(b,p);e.style.display="block"}
+function chime(big){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime,notes=big?[523,659,784,1047,1319]:[523,659,784,1047];
+  notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain(),t=t0+i*(big?.1:.085);o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.5)})}catch(e){}}
+let fxRaf=0,parts=[];
+function confetti(big){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const c=$("fx"),x=c.getContext("2d"),W=c.width=innerWidth,H=c.height=innerHeight;
+  const r=$("board").getBoundingClientRect(),cols=["#81b64c","#f5c542","#ffffff","#e0503f","#4aa3ff","#b57bff"],n=big?220:90;
+  const src=big?[[r.left,r.top+r.height*.3],[r.right,r.top+r.height*.3],[r.left+r.width/2,r.top+r.height/2]]:[[r.left+r.width/2,r.top+r.height/2]];
+  for(let i=0;i<n;i++){const s=src[i%src.length],a=-Math.PI/2+(Math.random()-.5)*(big?2.6:2),v=(big?9:7)+Math.random()*7;
+    parts.push({x:s[0],y:s[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:5+Math.random()*6,h:8+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],l:0,L:70+Math.random()*50})}
+  if(!fxRaf){const step=()=>{x.clearRect(0,0,W,H);parts=parts.filter(p=>p.l<p.L&&p.y<H+40);
+    parts.forEach(p=>{p.l++;p.vy+=.28;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=Math.min(1,(p.L-p.l)/20);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.l*.2)));x.restore()});
+    if(parts.length)fxRaf=requestAnimationFrame(step);else{fxRaf=0;x.clearRect(0,0,W,H)}};fxRaf=requestAnimationFrame(step)}}
+function celebrate(){
+  const all=res.every((r,i)=>r===true||(i===cur&&r===null)),big=all&&P.length>1;
+  const praise=["정답!","잘했어요!","멋져요!","최고예요!","훌륭해요!"];
+  $("stT").textContent=big?"완벽해요!":praise[Math.floor(Math.random()*praise.length)];
+  $("stS").textContent=big?"이 경기 문제를 모두 맞혔어요":(res[cur]===null?"첫 번째에 맞혔어요":"");
+  const st=$("stamp");st.classList.remove("show","big");void st.offsetWidth;st.classList.toggle("big",big);st.classList.add("show");
+  const bw=document.querySelector(".bwrap");bw.classList.remove("win");void bw.offsetWidth;bw.classList.add("win");
+  chime(big);confetti(big);
+}
+function finish(ok){
+  if(res[cur]===null){res[cur]=ok;record(ok)}
+  chips();save();
+}
+function tap(sq,dropped){
+  if(lock)return;const p=bd[sq],mine=p&&(isW(p)===(side()==="w"));
+  if(!sel){if(mine){sel=sq;draw()}return}
+  if(sel===sq){sel=null;draw();return}
+  if(mine){sel=sq;draw();return}
+  const u=sel+sq;sel=null;
+  const ok=P[cur].L.filter(l=>l.slice(0,step).join()===hist.join()&&l[step]===u);
+  if(ok.length){
+    const line=ok[0];logMove(u);apply(u,dropped);hist.push(u);step++;draw();
+    if(step>=line.length){msg(res[cur]===null?"정답이에요!":"정답! 잘했어요.","ok");celebrate();showExp();finish(true);lock=true;return}
+    msg("좋은 수예요! 상대가 두는 중…");lock=true;
+    setTimeout(()=>{const r=line[step];logMove(r);apply(r);hist.push(r);step++;lock=false;draw();msg("이제 마무리 한 수! 체크메이트를 찾아요.")},650);
+  }else{
+    draw(sq);msg("아쉬워요, 그 수가 아니에요."+(res[cur]===null?" 이 문제는 오답으로 채점돼요.":" 다시 해 봐요."),"no");finish(false);
+    setTimeout(()=>{if(!lock)draw()},450);
+  }
+}
+function chips(){
+  $("chips").innerHTML=P.map((p,i)=>{const r=res[i];
+    return `<button class="chip ${r===null?"":r?"ok":"no"} ${i===cur?"on":""}" data-i="${i}" aria-label="${i+1}번 ${p.mv} ${r===null?"안 푼 문제":r?"정답":"오답"}">${i+1}${hintUsed[i]?"<small>H</small>":""}</button>`}).join("");
+  const ok=res.filter(r=>r===true).length,no=res.filter(r=>r===false).length;
+  $("gScore").textContent=Math.round(ok/P.length*100)+"점";
+}
+const B=$("board"),mine=sq=>{const p=bd[sq];return p&&(isW(p)===(side()==="w"))};
+B.addEventListener("click",e=>{if(e.detail!==0)return;const b=e.target.closest(".sq");if(b)tap(b.dataset.sq)});
+B.addEventListener("pointerdown",e=>{const b=e.target.closest(".sq");if(!b||lock||e.button>0)return;const sq=b.dataset.sq;
+  if(!mine(sq)){if(sel)tap(sq);return}
+  if(sel!==sq){sel=sq;draw()}
+  const src=B.querySelector(`[data-sq="${sq}"] .pc`);if(!src)return;e.preventDefault();
+  const r=src.getBoundingClientRect(),g=src.cloneNode();g.id="ghost";g.style.width=r.width+"px";g.style.height=r.height+"px";g.style.left=e.clientX+"px";g.style.top=e.clientY+"px";g.style.display="none";
+  document.body.appendChild(g);drag={sq,g,src,x:e.clientX,y:e.clientY,on:false};try{B.setPointerCapture(e.pointerId)}catch(_){}});
+B.addEventListener("pointermove",e=>{if(!drag)return;if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+  if(!drag.on){drag.on=true;drag.g.style.display="block";drag.src.classList.add("lift")}drag.g.style.left=e.clientX+"px";drag.g.style.top=e.clientY+"px"});
+const endDrag=e=>{if(!drag)return;const d=drag;drag=null;d.g.remove();d.src.classList.remove("lift");if(!d.on)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest&&el.closest("#board .sq");
+  if(t&&t.dataset.sq!==d.sq&&!mine(t.dataset.sq)){tap(t.dataset.sq,true)}else draw()};
+B.addEventListener("pointerup",endDrag);B.addEventListener("pointercancel",e=>{if(drag){drag.g.remove();drag.src.classList.remove("lift");drag=null;draw()}});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)load(+b.dataset.i,true)});
+$("bWrong").addEventListener("click",playWrong);
+$("bHint").addEventListener("click",()=>{hintUsed[cur]=true;$("hint").style.display="block";chips();save()});
+$("bRetry").addEventListener("click",()=>load(cur,false));
+$("bAns").addEventListener("click",()=>{demoT.forEach(clearTimeout);demoT=[];wr=null;
+  if(res[cur]===null){res[cur]=false}
+  bd=parse(P[cur].f);$("moves").textContent="";
+  P[cur].L[0].forEach((u,k,a)=>{logMove(u);apply(u,k<a.length-1)});step=P[cur].L[0].length;showExp();lock=true;sel=null;draw();
+  msg("정답 수순을 보여 줬어요. 이 문제는 오답으로 채점돼요.","no");chips();save();
+});
+$("bNext").addEventListener("click",()=>{let n=res.findIndex((r,i)=>r===null&&i>cur);if(n<0)n=res.findIndex(r=>r===null);load(n<0?(cur+1)%P.length:n,true)});
+const rb=$("bReset");let armed=false;
+rb.addEventListener("click",()=>{if(!armed){armed=true;rb.textContent="한 번 더";setTimeout(()=>{armed=false;rb.textContent="↺"},3000);return}
+  armed=false;rb.textContent="↺";res=Array(P.length).fill(null);hintUsed=Array(P.length).fill(false);load(0)});
+$("games").addEventListener("click",e=>{const b=e.target.closest(".gc");if(!b)return;demoT.forEach(clearTimeout);demoT=[];useGame(+b.dataset.g);load(cur,true)});
+useGame(0);
+load(cur,true);
+
+/* ---- 학생 기록 ---- */
+const KIDS=[["seoa","서아"],["gunwoo","건우"],["seongho","성호"]],KN=Object.fromEntries(KIDS);
+const pad=n=>String(n).padStart(2,"0"),dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dstr(new Date()),hhmm=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+let db=null,wq=Promise.resolve(),LOGS=[],unsubMe=null,unsubAll=null,tSel=0,cellSel=null;
+function showWho(){[...$("kids").children].forEach(b=>{const on=b.dataset.k===WHO;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
+$("kids").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b||b.dataset.k===WHO)return;
+  WHO=b.dataset.k;OWN=WHO;GAMES=DATA[OWN].slice(0,20);demoT.forEach(clearTimeout);demoT=[];loadST();useGame(0);load(cur,true);showWho()});
+function record(ok){if(!db||!WHO||!KN[WHO])return;const d=today(),path="logs/"+WHO+"_"+d,g=GAMES[gi],
+  item={t:hhmm(),o:OWN,g:g.id,i:cur,q:P[cur].t,ok:!!ok};
+  wq=wq.then(async()=>{try{const sn=await db.doc(path).get();const old=sn.exists?sn.data():null;
+    const items=old&&Array.isArray(old.items)?old.items.slice(0,500):[];items.push(item);
+    await db.doc(path).set({who:WHO,date:d,items})}catch(e){}})}
+function days7(){const a=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d)}return a}
+function tally(){const m={};KIDS.forEach(([k])=>m[k]={});LOGS.forEach(x=>{if(!x||!m[x.who]||typeof x.date!=="string")return;
+  const it=Array.isArray(x.items)?x.items:[];m[x.who][x.date]={n:it.length,ok:it.filter(y=>y&&y.ok===true).length,it}});return m}
+const shade=n=>!n?"#3c3a37":n<4?"#3d5a26":n<8?"#5e8a37":"#81b64c";
+function renderT(){const D=days7(),ds=D.map(dstr),m=tally(),di=6-tSel,dd=ds[di];
+  $("dsel").innerHTML="";D.slice().reverse().forEach((d,i)=>{const b=document.createElement("button");b.type="button";
+    b.textContent=i===0?"오늘":i===1?"어제":(d.getMonth()+1)+"/"+d.getDate();if(i===tSel)b.className="on";b.onclick=()=>{tSel=i;renderT()};$("dsel").append(b)});
+  let tn=0,to=0,act=0;KIDS.forEach(([k])=>{const v=m[k][dd];if(v&&v.n){tn+=v.n;to+=v.ok;act++}});
+  const C=[["푼 학생",act+"명",""],["전체 푼 문제",tn,""],["평균 정답률",tn?Math.round(to/tn*100)+"%":"–","#81b64c"],["안 푼 학생",(KIDS.length-act)+"명","#ff8a7a"]];
+  $("cards").innerHTML="";C.forEach(([a,b,c])=>{const d=document.createElement("div"),s1=document.createElement("span"),s2=document.createElement("b");s1.textContent=a;s2.textContent=b;if(c)s2.style.color=c;d.append(s1,s2);$("cards").append(d)});
+  const tr=$("trows");tr.innerHTML='<div class="trow th"><span>학생</span><span class="r">푼 문제</span><span class="r">정답</span><span class="r">정답률</span><span>최근 7일</span><span>마지막</span></div>';
+  KIDS.forEach(([k,nm])=>{const v=m[k][dd]||{n:0,ok:0,it:[]},row=document.createElement("div");row.className="trow";
+    const c=[nm,v.n,v.ok,v.n?Math.round(v.ok/v.n*100)+"%":"–"].map((x,i)=>{const s=document.createElement("span");s.textContent=x;if(i)s.className="r";if(i===1){s.style.fontWeight="800";s.style.color=v.n?"#fff":"#ff8a7a"}return s});
+    const sp=document.createElement("div");sp.className="spk";const mx=Math.max(1,...ds.map(x=>(m[k][x]||{n:0}).n));
+    ds.forEach((x,j)=>{const i=document.createElement("i"),n=(m[k][x]||{n:0}).n;i.style.height=Math.max(2,Math.round(n/mx*26))+"px";if(j===di)i.className="on";i.title=x+" "+n+"문제";sp.append(i)});
+    let last="–";for(let j=6;j>=0;j--){const w=m[k][ds[j]];if(w&&w.it.length){const lt=w.it[w.it.length-1];last=(j===6?"오늘 ":j===5?"어제 ":(D[j].getMonth()+1)+"/"+D[j].getDate()+" ")+String(lt&&lt.t||"");break}}
+    const ls=document.createElement("span");ls.textContent=last;ls.style.color="var(--mute)";ls.style.whiteSpace="nowrap";
+    row.append(...c,sp,ls);tr.append(row)});
+  const hm=$("hm");hm.innerHTML="";hm.append(document.createElement("span"));
+  D.forEach((d,j)=>{const s=document.createElement("span");s.textContent=j===6?"오늘":(d.getMonth()+1)+"/"+d.getDate();hm.append(s)});
+  if(!cellSel)cellSel=[KIDS[0][0],6];
+  KIDS.forEach(([k,nm])=>{const s=document.createElement("span");s.className="nm";s.textContent=nm;hm.append(s);
+    ds.forEach((x,j)=>{const n=(m[k][x]||{n:0}).n,b=document.createElement("button");b.type="button";b.textContent=n||"";b.style.background=shade(n);if(n>=8)b.style.color="#162010";
+      b.setAttribute("aria-label",nm+" "+x+" "+n+"문제");if(cellSel[0]===k&&cellSel[1]===j)b.className="sel";b.onclick=()=>{cellSel=[k,j];renderT()};hm.append(b)})});
+  const [sk,sj]=cellSel,sv=m[sk][ds[sj]],lg=$("lg");lg.innerHTML="";const t=document.createElement("b");t.textContent=KN[sk]+" · "+(sj===6?"오늘":ds[sj]);
+  const p=document.createElement("p");p.textContent=sv&&sv.n?sv.n+"문제 · 정답 "+sv.ok+" · 오답 "+(sv.n-sv.ok):"이날은 풀지 않았어요";lg.append(t,p);
+  (sv?sv.it:[]).slice().reverse().slice(0,30).forEach(y=>{if(!y)return;const r=document.createElement("div");r.className="li";const a=document.createElement("span");a.className="tm";a.textContent=String(y.t||"");
+    const o=document.createElement("span");o.className="ox";o.textContent=y.ok?"O":"X";o.style.background=y.ok?"#81b64c":"#c33b2f";const q=document.createElement("span");q.textContent=(KN[y.o]?KN[y.o]+"의 ":"")+String(y.g||"")+"번 · "+String(y.q||"");r.append(a,o,q);lg.append(r)});
+}
+$("tB").addEventListener("click",()=>{$("tview").hidden=false;document.body.style.overflow="hidden";renderT();
+  if(!unsubAll&&db){$("tSt").textContent="기록을 불러오는 중…";const tm=setTimeout(()=>{$("tSt").textContent="기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."},10000);
+    try{unsubAll=db.collection("logs").onSnapshot(qs=>{clearTimeout(tm);LOGS=qs.docs.map(d=>d.data());$("tSt").textContent="실시간으로 업데이트돼요. 기록은 첫 시도 기준이에요.";if(!$("tview").hidden)renderT()},()=>{clearTimeout(tm);$("tSt").textContent="기록을 불러오지 못했어요."})}catch(e){}}});
+$("tX").addEventListener("click",()=>{$("tview").hidden=true;document.body.style.overflow=""});
+showWho();
+(async()=>{try{if(!window.claude||!claude.use)return;
+  db=await claude.use("db");const u=await claude.use("user");
+  if(u&&await u.isOwner().catch(()=>false))$("tB").hidden=false;
+}catch(e){}})();
+
+/* ---- 독립 웹앱(assets/refresh.js)에서 쓰는 연결 지점 ---- */
+window.CTApp={
+  data:DATA,
+  get own(){return OWN},
+  get games(){return GAMES},
+  rerender(){GAMES=DATA[OWN].slice(0,20);gi=0;loadST();useGame(0);load(0,false);showWho()}
+};
+}
+</script>
+<script src="assets/chess.min.js"></script>
+<script src="assets/refresh.js"></script>
+</body>
+</html>

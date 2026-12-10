@@ -1,0 +1,15 @@
+{
+  "name": "체스삼총사",
+  "short_name": "체스삼총사",
+  "description": "서아·건우·성호의 체스닷컴 경기에서 뽑은 퍼즐을 판에서 직접 풀어 보는 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#312e2b",
+  "theme_color": "#312e2b",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
