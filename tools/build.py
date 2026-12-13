@@ -54,7 +54,7 @@ sub1(
 
 # 3) 헤더: 버전 배지 + 갱신 버튼
 #    데이터 버전은 원본(index.html)의 배지 표기와 같은 값을 쓴다. 데이터 갱신 때 여기 VER만 고치면 된다.
-VER = "v3.4"
+VER = "v3.5"
 sub1(">" + VER + "</small>", '>' + VER + '</small><button class="ctb" id="ctBtn" type="button" '
       'aria-label="체스닷컴에서 새 경기 받아 갱신" title="데이터 갱신">'
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" '
