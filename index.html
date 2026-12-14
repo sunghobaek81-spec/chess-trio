@@ -597,7 +597,7 @@ function ginfo(){const el=$("ginfo");if(!el)return;const g=GAMES[gi];if(!g)retur
   const nm=(OWNERS.find(o=>o[0]===OWN)||[])[1]||"";
   el.textContent="";
   const a=document.createElement("span");a.className="gmeta";
-  a.textContent=String(g.id)+"번 · "+String(g.d||"")+" · "+String(g.tc||"")+" · "+nm+"("+String(g.c||"")+") "+String(g.r||"")+" vs "+String(g.op||"");
+  a.textContent=String(g.id)+"번 · "+String(g.d||"")+" · "+String(g.tc||"")+" · "+nm+"("+String(g.c||"")+") "+String(g.r||"");
   const b=document.createElement("span");b.className="gnote";b.textContent=String(g.note||"");
   el.append(a,b)}
 function pushRec(k,gid,idx,ok){
