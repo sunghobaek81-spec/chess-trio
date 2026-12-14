@@ -54,14 +54,19 @@ sub1(
 
 # 3) 헤더: 버전 배지 + 갱신 버튼
 #    데이터 버전은 원본(index.html)의 배지 표기와 같은 값을 쓴다. 데이터 갱신 때 여기 VER만 고치면 된다.
-VER = "v3.7"
+_mv = re.search(r"</svg>(v[\d.]+)</small>", s)
+if not _mv:
+    sys.exit("FAIL version badge")
+VER = _mv.group(1)
 sub1(">" + VER + "</small>", '>' + VER + '</small><button class="ctb" id="ctBtn" type="button" '
       'aria-label="체스닷컴에서 새 경기 받아 갱신" title="데이터 갱신">'
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" '
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/>'
       '<path d="M20.5 3.5v4.6h-4.6"/></svg></button>', "header button")
-if "<h2>체스삼총사 " + VER + " · 선생님 화면</h2>" not in s:
-    sys.exit("FAIL teacher title: version mismatch")
+s, _n = re.subn(r"<h2>체스삼총사 v[\d.]+ · 선생님 화면</h2>",
+                "<h2>체스삼총사 " + VER + " · 선생님 화면</h2>", s)
+if _n != 1:
+    sys.exit("FAIL teacher title")
 
 # 4) 상태 줄 (헤더 바로 아래)
 sub1(
