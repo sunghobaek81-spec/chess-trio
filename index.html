@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tally .o b{color:var(--ok)}.tally .x b{color:#ff6b5b}
 </style>
 <div class="top">
-  <div class="logo"><i>♞</i><span class="lt"><span class="lt1">체스삼총사</span><button type="button" id="siteB" class="ccb" aria-label="체스닷컴·리체스 바꾸기" title="눌러서 체스닷컴·리체스 바꾸기">체스닷컴</button></span><small class="ver" id="ver"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.8"/><line x1="7" y1="12.2" x2="9" y2="12.2" stroke-linecap="round"/></svg>v3.8</small><button class="ctb" id="ctBtn" type="button" aria-label="체스닷컴에서 새 경기 받아 갱신" title="데이터 갱신"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v4.6h-4.6"/></svg></button></div>
+  <div class="logo"><i>♞</i><span class="lt"><span class="lt1">체스삼총사</span><button type="button" id="siteB" class="ccb" aria-label="체스닷컴·리체스 바꾸기" title="눌러서 체스닷컴·리체스 바꾸기">체스닷컴</button></span><small class="ver" id="ver"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.8"/><line x1="7" y1="12.2" x2="9" y2="12.2" stroke-linecap="round"/></svg>v3.8</small><button class="ctb" id="ctBtn" type="button" aria-label="최신 버전과 새 경기·기록을 새로 불러오기" title="새로 불러오기"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v4.6h-4.6"/></svg></button></div>
   <div class="tally" id="tally" aria-label="이 경기 채점"><span class="o">정답 <b id="tOk">0</b></span><span class="x">오답 <b id="tNo">0</b></span><span class="l">남음 <b id="tLeft">0</b></span></div>
   <div class="swg" role="group" aria-label="스톱워치"><button type="button" id="swB" class="swb" aria-label="스톱워치 시작"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4M12 2v3"/></svg><span id="swT">00:00</span></button><button type="button" id="swR" class="swr" hidden aria-label="스톱워치 0으로"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/></svg></button></div>
   <div class="kids" id="kids" role="group" aria-label="누가 풀고 있나요"><button type="button" data-k="seoa">서아</button><button type="button" data-k="gunwoo">건우</button><button type="button" data-k="seongho">성호</button></div>
@@ -613,8 +613,7 @@ rb.addEventListener("click",()=>{if(!armed){armed=true;rb.textContent="한 번 �
 $("games").addEventListener("click",e=>{const b=e.target.closest(".gc");if(!b)return;stopDemo();useGame(+b.dataset.g);load(cur,true)});
 function siteDraw(){const b=$("siteB");if(!b)return;
   b.textContent=SITE==="lc"?"리체스":"체스닷컴";b.classList.toggle("lc",SITE==="lc");
-  b.title="지금은 "+(SITE==="lc"?"리체스":"체스닷컴")+" · 눌러서 바꾸기";
-  const cb=$("ctBtn");if(cb)cb.style.display=SITE==="lc"?"none":""}
+  b.title="지금은 "+(SITE==="lc"?"리체스":"체스닷컴")+" · 눌러서 바꾸기"}
 $("siteB").addEventListener("click",()=>{
   SITE=SITE==="lc"?"cc":"lc";try{localStorage.setItem("cpz-site",SITE)}catch(e){}
   stopDemo();stopReply();clearBad();
@@ -896,6 +895,31 @@ window.CTApp={
 </script>
 <script src="assets/chess.min.js?v=8"></script>
 <script src="assets/refresh.js?v=8"></script>
+<script>
+/* ---- 🔄 버튼 하나: 캐시를 무시한 새로고침 + (체스닷컴 모드면) 새 경기·기록 새로 받기 ---- */
+(function(){
+  var KEY="ct-fresh-flag";
+  function autoRun(){
+    var f=null;try{f=sessionStorage.getItem(KEY)}catch(e){}
+    if(!f)return;
+    try{sessionStorage.removeItem(KEY)}catch(e){}
+    if(f==="lc")return;
+    setTimeout(function(){try{if(window.CTRefresh&&CTRefresh.run)CTRefresh.run()}catch(e){}},400)
+  }
+  var btn=document.getElementById("ctBtn");
+  if(btn)btn.addEventListener("click",function(e){
+    if(btn.disabled)return;
+    if(e&&e.stopImmediatePropagation)e.stopImmediatePropagation();
+    var lc=false;try{lc=!!(window.CTApp&&CTApp.site==="lc")}catch(err){}
+    try{sessionStorage.setItem(KEY,lc?"lc":"cc")}catch(err){}
+    try{if(window.CTRefresh&&CTRefresh.status)CTRefresh.status("최신 화면으로 새로 불러오는 중…",true)}catch(err){}
+    btn.disabled=true;btn.classList.add("spin");
+    var u=location.pathname+"?u="+Date.now();
+    setTimeout(function(){try{location.replace(u)}catch(err){location.href=u}},250)
+  });
+  if(document.readyState==="complete")autoRun();else window.addEventListener("load",autoRun);
+})();
+</script>
 <script>
 {const K="cpz-sw",B=document.getElementById("swB"),T=document.getElementById("swT");let st={acc:0,at:0};
  try{st=Object.assign(st,JSON.parse(localStorage.getItem(K)||"{}"))}catch(e){}

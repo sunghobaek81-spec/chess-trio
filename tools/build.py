@@ -59,7 +59,7 @@ if not _mv:
     sys.exit("FAIL version badge")
 VER = _mv.group(1)
 sub1(">" + VER + "</small>", '>' + VER + '</small><button class="ctb" id="ctBtn" type="button" '
-      'aria-label="체스닷컴에서 새 경기 받아 갱신" title="데이터 갱신">'
+      'aria-label="최신 버전과 새 경기·기록을 새로 불러오기" title="새로 불러오기">'
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" '
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/>'
       '<path d="M20.5 3.5v4.6h-4.6"/></svg></button>', "header button")
@@ -116,7 +116,32 @@ window.CTApp={
 }
 </script>
 <script src="assets/chess.min.js?v=8"></script>
-<script src="assets/refresh.js?v=8"></script>""",
+<script src="assets/refresh.js?v=8"></script>
+<script>
+/* ---- 🔄 버튼 하나: 캐시를 무시한 새로고침 + (체스닷컴 모드면) 새 경기·기록 새로 받기 ---- */
+(function(){
+  var KEY="ct-fresh-flag";
+  function autoRun(){
+    var f=null;try{f=sessionStorage.getItem(KEY)}catch(e){}
+    if(!f)return;
+    try{sessionStorage.removeItem(KEY)}catch(e){}
+    if(f==="lc")return;
+    setTimeout(function(){try{if(window.CTRefresh&&CTRefresh.run)CTRefresh.run()}catch(e){}},400)
+  }
+  var btn=document.getElementById("ctBtn");
+  if(btn)btn.addEventListener("click",function(e){
+    if(btn.disabled)return;
+    if(e&&e.stopImmediatePropagation)e.stopImmediatePropagation();
+    var lc=false;try{lc=!!(window.CTApp&&CTApp.site==="lc")}catch(err){}
+    try{sessionStorage.setItem(KEY,lc?"lc":"cc")}catch(err){}
+    try{if(window.CTRefresh&&CTRefresh.status)CTRefresh.status("최신 화면으로 새로 불러오는 중…",true)}catch(err){}
+    btn.disabled=true;btn.classList.add("spin");
+    var u=location.pathname+"?u="+Date.now();
+    setTimeout(function(){try{location.replace(u)}catch(err){location.href=u}},250)
+  });
+  if(document.readyState==="complete")autoRun();else window.addEventListener("load",autoRun);
+})();
+</script>""",
     "bridge + scripts",
 )
 
