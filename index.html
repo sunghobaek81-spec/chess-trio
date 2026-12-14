@@ -275,6 +275,8 @@ main{padding:8px max(3vw,10px) 10px;gap:10px}
   .lt{display:inline}
   .tally{display:flex;align-items:center;flex:none}
   #ginfo{display:block;margin:10px 0 0;line-height:1.5}
+  #ginfo .gmeta{color:#fff;font-weight:800;margin-right:10px}
+  #ginfo .gnote{color:#a7a6a2;font-size:13px}
   .note.pc{display:block;padding:0 0 6px}
   .note.pc b{color:#c9c8c4}
   .tbtn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border-radius:99px;background:var(--green);color:#fff;font-weight:800;font-size:14px;box-shadow:0 3px 0 var(--green-d);flex:none}
@@ -566,7 +568,8 @@ function renderT(){LOGS=teacherLogs();const D=days7(),ds=D.map(dstr),m=tally(),d
 }
 $("tB").addEventListener("click",()=>{$("tview").hidden=false;document.body.style.overflow="hidden";
   $("tSt").textContent="기기 간에 함께 쓰는 기록을 불러오고 있어요 · 채점은 첫 시도 기준이에요";renderT();
-  pull().then(()=>{if(!$("tview").hidden){renderT();if(sOK===false)$("tSt").textContent="지금은 기록 서버에 연결하지 못했어요. 연결되면 바로 채워집니다."}})});
+  pull().then(()=>{if(!$("tview").hidden){renderT();
+    $("tSt").textContent=sOK===false?"지금은 기록 서버에 연결하지 못했어요. 연결되면 바로 채워집니다.":"기기 간에 함께 쓰는 실시간 기록이에요 · 채점은 첫 시도 기준이에요"}})});
 $("tX").addEventListener("click",()=>{$("tview").hidden=true;document.body.style.overflow=""});
 showWho();
 /* ---- v3.7 · 기기 간 기록 공유 (Firebase Realtime Database) ---- */
@@ -574,7 +577,16 @@ const FB_URL="https://special-timetable-sh-default-rtdb.asia-southeast1.firebase
 const GIDX={};KIDS.forEach(([k])=>{GIDX[k]={};DATA[k].forEach(g=>{GIDX[k][g.id]=g})});
 let REMOTE={},sOK=null,lastPull=0,pulling=false,sEs=null,sErr=0,sBatch=0;
 const PEND=[];
-const GOAL=6,MVP_KEY="cpz-mvp";
+const GOAL=6,MVP_KEY="cpz-mvp",MINE_KEY="cpz-mine";
+const MINE=(()=>{try{const v=JSON.parse(localStorage.getItem(MINE_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch(e){return {}}})();
+function saveMine(){try{localStorage.setItem(MINE_KEY,JSON.stringify(MINE))}catch(e){}}
+function allRecs(){ /* 서버 기록 + 이 기기에서 올린(아직 못 올린) 기록 */
+  const out={};KIDS.forEach(([k])=>{out[k]={}});
+  KIDS.forEach(([k])=>{const rk=REMOTE[k];
+    if(rk&&typeof rk==="object")Object.keys(rk).forEach(key=>{out[k][key]=rk[key]});
+    Object.keys(MINE).forEach(kk=>{const p=kk.indexOf("/");if(p>0&&kk.slice(0,p)===k)out[k][kk.slice(p+1)]=MINE[kk]})});
+  return out;
+}
 let mvpShown="";try{mvpShown=localStorage.getItem(MVP_KEY)||""}catch(e){}
 const stGet=k=>{try{const v=JSON.parse(localStorage.getItem("cpz-hub-"+k)||"{}");return v&&typeof v==="object"?v:{}}catch(e){return {}}};
 const stSet=(k,v)=>{try{localStorage.setItem("cpz-hub-"+k,JSON.stringify(v))}catch(e){}};
@@ -583,14 +595,20 @@ function tallyUI(ok,no){const a=$("tOk"),b=$("tNo"),c=$("tLeft");if(!a||!b||!c)r
   a.textContent=ok;b.textContent=no;c.textContent=Math.max(0,P.length-ok-no)}
 function ginfo(){const el=$("ginfo");if(!el)return;const g=GAMES[gi];if(!g)return;
   const nm=(OWNERS.find(o=>o[0]===OWN)||[])[1]||"";
-  el.textContent=String(g.id)+"번 · "+String(g.d||"")+" · "+String(g.tc||"")+" · "+nm+"("+String(g.c||"")+") "+String(g.r||"")+" vs "+String(g.op||"")+" — "+String(g.note||"")}
+  el.textContent="";
+  const a=document.createElement("span");a.className="gmeta";
+  a.textContent=String(g.id)+"번 · "+String(g.d||"")+" · "+String(g.tc||"")+" · "+nm+"("+String(g.c||"")+") "+String(g.r||"")+" vs "+String(g.op||"");
+  const b=document.createElement("span");b.className="gnote";b.textContent=String(g.note||"");
+  el.append(a,b)}
 function pushRec(k,gid,idx,ok){
   const g=GIDX[k]&&GIDX[k][gid];if(!g)return;
-  const key=gid+"_"+idx,bucket=(REMOTE[k]=REMOTE[k]||{});
-  const old=bucket[key];
-  if(old&&typeof old==="object"&&old.ok!==undefined)return; /* 이미 공유된 첫 기록이 있어요 */
+  const key=gid+"_"+idx;
+  const shared=allRecs()[k]||{};
+  if(shared[key]&&typeof shared[key]==="object"&&shared[key].ok!==undefined)return; /* 이미 공유된 첫 기록이 있어요 */
   const rec={ok:ok?1:0,at:Date.now(),d:today(),t:hhmm(),g:Number(gid)||gid,i:idx,q:String((g.P[idx]||{}).t||"")};
-  bucket[key]=rec;send({[k]:{[key]:rec}});checkMVP();
+  MINE[k+"/"+key]=rec;saveMine();
+  (REMOTE[k]=REMOTE[k]||{})[key]=rec;
+  const body={};body[k+"/"+key]=rec;send(body);checkMVP();
 }
 function send(body){
   let txt="";try{txt=JSON.stringify(body)}catch(e){return}
@@ -605,6 +623,8 @@ async function pull(){
     const r=await fetch(FB_URL,{cache:"no-store"});
     if(!r.ok)throw new Error("http "+r.status);
     const j=await r.json();applyRemote(j||{});
+    Object.keys(MINE).forEach(kk=>{const p=kk.indexOf("/"),k=kk.slice(0,p),key=kk.slice(p+1);
+      if(!(REMOTE[k]&&REMOTE[k][key])){const b={};b[kk]=MINE[kk];const t=JSON.stringify(b);if(PEND.indexOf(t)<0)PEND.push(t)}});
     sOK=true;lastPull=Date.now();syncLabel("연결됨 · "+hhmm());
     while(PEND.length){send(JSON.parse(PEND.shift()))}
     return true;
@@ -638,9 +658,9 @@ function applyRemote(obj){
   checkMVP();
 }
 function teacherLogs(){
-  const out=[];
+  const out=[],recs=allRecs();
   KIDS.forEach(([k])=>{
-    const rk=REMOTE[k];if(!rk||typeof rk!=="object")return;const by={};
+    const rk=recs[k];if(!rk||typeof rk!=="object")return;const by={};
     Object.keys(rk).forEach(key=>{const e=rk[key];if(!e||typeof e!=="object")return;const d=String(e.d||"");if(!d)return;
       (by[d]=by[d]||[]).push({t:String(e.t||""),o:k,g:e.g,i:e.i,q:String(e.q||""),ok:!!e.ok,at:+e.at||0})});
     Object.keys(by).forEach(d=>{by[d].sort((a,b)=>a.at-b.at);out.push({who:k,date:d,items:by[d]})})
@@ -657,8 +677,8 @@ function stream(){
     es.onerror=()=>{if(++sErr>3){try{es.close()}catch(e){};sEs=null}}
   }catch(e){}
 }
-function mvpCounts(){const t0=today(),c={};KIDS.forEach(([k])=>{c[k]=0});
-  KIDS.forEach(([k])=>{const rk=REMOTE[k]||{};Object.keys(rk).forEach(key=>{const e=rk[key];if(e&&e.d===t0&&(e.ok===1||e.ok===true))c[k]++})});return c}
+function mvpCounts(){const t0=today(),c={},recs=allRecs();KIDS.forEach(([k])=>{c[k]=0});
+  KIDS.forEach(([k])=>{const rk=recs[k]||{};Object.keys(rk).forEach(key=>{const e=rk[key];if(e&&e.d===t0&&(e.ok===1||e.ok===true))c[k]++})});return c}
 function checkMVP(){
   const t0=today();if(mvpShown===t0)return;
   const c=mvpCounts(),tot=KIDS.reduce((s,[k])=>s+c[k],0);if(tot<GOAL)return;
