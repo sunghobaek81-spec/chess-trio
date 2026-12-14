@@ -209,6 +209,22 @@
     return mv ? mv.san : null;
   }
 
+  function pvSan(fen, list, mx) {
+    var c = new Chess(fen), out = [], n = +(fen.split(" ")[5] || 1), turn = fen.split(" ")[1];
+    var lim = Math.min((list || []).length, mx || 6);
+    for (var i = 0; i < lim; i++) {
+      var u = list[i];
+      if (!u || u.length < 4) break;
+      var mv = null;
+      try { mv = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); } catch (e) { mv = null; }
+      if (!mv) break;
+      if (turn === "w") out.push(n + "." + mv.san);
+      else { out.push(n + "..." + mv.san); n++; }
+      turn = turn === "w" ? "b" : "w";
+    }
+    return out.join(" ");
+  }
+
   function fenAfter(fen, uci) {
     var c = new Chess(fen);
     try {
@@ -403,8 +419,19 @@
       }
     }
 
+    var pvText = pvSan(p.before, deep && deep.pv, 6) || bestSan;
+    var why1;
+    if (feat.mate) why1 = bestSan + "는 체크메이트예요. 상대 킹이 갈 수 있는 칸을 모두 막았어요.";
+    else if (feat.cap && PVAL[feat.cap.type] >= 3) why1 = bestSan + "는 상대 " + PNAME[feat.cap.type] + part(PNAME[feat.cap.type], "을", "를") + " 잡는 수예요.";
+    else if (feat.check) why1 = bestSan + "는 체크를 걸어 상대가 응수하도록 만드는 수예요.";
+    else if (feat.promo) why1 = bestSan + "는 폰을 퀸으로 승격하는 수예요.";
+    else why1 = bestSan + "는 이 장면에서 가장 좋은 수예요.";
+    var why2 = good ? "실제 경기에서도 " + p.san + "를 두어 잘 풀었어요." : xText;
+    var explain = { w: why1 + " " + why2, v: pvText, t: [titleFor(feat, x.loss)] };
+
     return {
       t: titleFor(feat, x.loss),
+      explain: explain,
       mv: n + "수 · " + meta.pl.nm + " 차례",
       f: p.before,
       o: p.turn,

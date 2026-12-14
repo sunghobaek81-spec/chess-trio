@@ -116,7 +116,7 @@ window.CTApp={
 }
 </script>
 <script src="assets/chess.min.js?v=8"></script>
-<script src="assets/refresh.js?v=8"></script>
+<script src="assets/refresh.js?v=9"></script>
 <script>
 /* ---- 🔄 버튼 하나: 캐시를 무시한 새로고침 + (체스닷컴 모드면) 새 경기·기록 새로 받기 ---- */
 (function(){
