@@ -767,6 +767,16 @@ showWho();
 const FB_URL="https://special-timetable-sh-default-rtdb.asia-southeast1.firebasedatabase.app/timetable/chessTrio/v1.json";
 const GIDX={};KIDS.forEach(([k])=>{const m=GIDX[k]={};DATA[k].forEach(g=>{m[g.id]=g});LDATA[k].forEach(g=>{m["L"+g.id]=g})});
 let REMOTE={},sOK=null,lastPull=0,pulling=false,sEs=null,sErr=0,sBatch=0,sRetry=0;
+/* v4.3 · 🔄로 그때그때 받아온 새 경기는 GIDX(첫 로딩에서 만든 목록)에 없어요.
+   기록을 올리거나 받을 때는 지금 앱의 경기 목록에서 다시 찾아요. */
+function findG(k,gid){
+  const hit=GIDX[k]&&GIDX[k][gid];if(hit)return hit;
+  const want=String(gid||""),lc=want.charAt(0)==="L";
+  const all=(DATA[k]||[]).concat(LDATA[k]||[]);
+  for(let i=0;i<all.length;i++){const g=all[i];if(!g)return 0;
+    if(String(lc?"L"+g.id:g.id)===want)return g}
+  return 0;
+}
 const PEND=[];
 const GOAL=6,MVP_KEY="cpz-mvp",MINE_KEY="cpz-mine";
 const MINE=(()=>{try{const v=JSON.parse(localStorage.getItem(MINE_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch(e){return {}}})();
@@ -795,7 +805,7 @@ function ginfo(){const el=$("ginfo");if(!el)return;const g=GAMES[gi];if(!g)retur
   const b=document.createElement("span");b.className="gnote";b.textContent=String(g.note||"");
   el.append(a,b)}
 function pushRec(k,gid,idx,ok,at){
-  const g=GIDX[k]&&GIDX[k][gid];if(!g)return;
+  const g=findG(k,gid);if(!g)return;
   const key=gid+"_"+idx;
   /* v4.3 · 첫 시도든 다시 푼 기록이든 항상 새 at으로 덮어써요(ok===null은 '다시 풀기'로 되돌림) */
   const now=+at||Date.now();
@@ -835,7 +845,7 @@ function applyRemote(obj){
     Object.keys(rk).forEach(key=>{
       const e=rk[key];if(!e||typeof e!=="object")return;
       const us=key.lastIndexOf("_");if(us<0)return;
-      const gid=key.slice(0,us),idx=+key.slice(us+1),g=GIDX[k]&&GIDX[k][gid];
+      const gid=key.slice(0,us),idx=+key.slice(us+1),g=findG(k,gid);
       if(!g||!(idx>=0)||idx>=g.P.length)return;
       const id=k+":"+gid;let slot=st[id];
       if(!slot||!Array.isArray(slot.r)||slot.r.length!==g.P.length)slot={r:Array(g.P.length).fill(null),h:[],c:0,x:[],t:[]};
