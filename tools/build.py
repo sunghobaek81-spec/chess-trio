@@ -109,8 +109,9 @@ window.CTApp={
   data:DATA,
   get own(){return OWN},
   get games(){return GAMES},
-  rerender(){GAMES=DATA[OWN].slice(0,20);gi=0;loadST();useGame(0);load(0,false);showWho()},
-  select(k){if(!DATA[k])return;WHO=k;OWN=k;GAMES=DATA[k].slice(0,20);gi=0;loadST();useGame(0);load(0,false);showWho()}
+  get site(){return SITE},
+  rerender(){SITE="cc";try{localStorage.setItem("cpz-site","cc")}catch(e){};GAMES=DATA[OWN].slice(0,20);gi=0;loadST();useGame(0);load(0,false);siteDraw();showWho()},
+  select(k){if(!DATA[k])return;SITE="cc";try{localStorage.setItem("cpz-site","cc")}catch(e){};WHO=k;OWN=k;GAMES=DATA[k].slice(0,20);gi=0;loadST();useGame(0);load(0,false);siteDraw();showWho()}
 };
 }
 </script>
