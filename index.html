@@ -41,7 +41,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tally .o b{color:var(--ok)}.tally .x b{color:#ff6b5b}
 </style>
 <div class="top">
-  <div class="logo"><i>♞</i><span class="lt">체스삼총사</span><small class="ver" id="ver"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.8"/><line x1="7" y1="12.2" x2="9" y2="12.2" stroke-linecap="round"/></svg>v3.6</small><button class="ctb" id="ctBtn" type="button" aria-label="체스닷컴에서 새 경기 받아 갱신" title="데이터 갱신"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v4.6h-4.6"/></svg></button></div>
+  <div class="logo"><i>♞</i><span class="lt">체스삼총사</span><small class="ver" id="ver"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.8"/><line x1="7" y1="12.2" x2="9" y2="12.2" stroke-linecap="round"/></svg>v3.7</small><button class="ctb" id="ctBtn" type="button" aria-label="체스닷컴에서 새 경기 받아 갱신" title="데이터 갱신"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v4.6h-4.6"/></svg></button></div>
+  <div class="tally" id="tally" aria-label="이 경기 채점"><span class="o">정답 <b id="tOk">0</b></span><span class="x">오답 <b id="tNo">0</b></span><span class="l">남음 <b id="tLeft">0</b></span></div>
   <div class="kids" id="kids" role="group" aria-label="누가 풀고 있나요"><button type="button" data-k="seoa">서아</button><button type="button" data-k="gunwoo">건우</button><button type="button" data-k="seongho">성호</button></div>
   <button id="tB" type="button" class="tbtn" hidden>선생님</button>
 </div>
@@ -143,7 +144,7 @@ main{max-width:1180px;margin:0 auto;padding:clamp(12px,2.4vw,28px) max(3vw,12px)
 #ginfo{margin:8px 0 0;font-size:14px;color:#c9c8c4;overflow-wrap:anywhere}
 #ginfo b{color:#fff}
 </style>
-<section class="gbar"><div id="games" role="group" aria-label="최근 20경기"></div></section>
+<section class="gbar"><div id="games" role="group" aria-label="최근 20경기"></div><p id="ginfo"></p><p class="note pc" id="pnote">정답·오답은 첫 시도 기준이에요 · 힌트를 쓰면 문제 번호에 <b>H</b>가 붙어요 · 틀린 문제는 <b>실제 수</b>로 그 장면을 볼 수 있어요 · 푼 기록은 학교 PC·집 PC·아이폰이 함께 써요 (<span id="syncSt">연결 중…</span>)</p></section>
 <style>
 .top{flex-wrap:wrap}
 .ver{margin-left:8px;font-size:12px;font-weight:700;color:var(--mute);background:#3c3a37;padding:2px 8px;border-radius:99px;vertical-align:middle}
@@ -191,7 +192,7 @@ main{max-width:1180px;margin:0 auto;padding:clamp(12px,2.4vw,28px) max(3vw,12px)
 </style>
 
 <section id="tview" hidden aria-label="선생님 화면"><div class="tv">
-<div class="tvh"><h2>체스삼총사 v3.6 · 선생님 화면</h2><button id="tX" type="button" class="hbtn">퍼즐로 돌아가기</button></div>
+<div class="tvh"><h2>체스삼총사 v3.7 · 선생님 화면</h2><button id="tX" type="button" class="hbtn">퍼즐로 돌아가기</button></div>
 <p class="tnote" id="tSt"></p>
 <div class="tvs"><h3>날짜별 학생 표</h3><div class="dsel" id="dsel"></div><div class="cards" id="cards"></div><div class="tbl"><div id="trows"></div></div></div>
 <div class="tvs"><h3>학생 × 날짜 한눈에 · 칸을 누르면 그날 푼 문제</h3><div class="hmw"><div class="hm" id="hm"></div><div class="lg" id="lg"></div></div></div>
@@ -262,6 +263,55 @@ main{padding:8px max(3vw,10px) 10px;gap:10px}
 #games{row-gap:5px}
 @media(max-width:420px){.top:has(.tbtn:not([hidden])) .ver{font-size:11px;padding:2px 6px}.top:has(.tbtn:not([hidden])) .logo{font-size:15px}.top{gap:6px}}
 @media(max-width:370px){.top:has(.tbtn:not([hidden])) .lt{display:none}}
+</style>
+<style>
+/* ===== v3.7 · PC 넓은 화면(761px~) 풀 메뉴 / 폰은 지금 그대로 ===== */
+.tally{display:none}
+#ginfo{display:none}
+.note.pc{display:none}
+.tbtn{display:none}
+@media(min-width:761px){
+  .tally{display:flex;align-items:center;flex:none}
+  #ginfo{display:block;margin:10px 0 0;line-height:1.5}
+  .note.pc{display:block;padding:0 0 6px}
+  .note.pc b{color:#c9c8c4}
+  .tbtn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border-radius:99px;background:var(--green);color:#fff;font-weight:800;font-size:14px;box-shadow:0 3px 0 var(--green-d);flex:none}
+  .tbtn[hidden]{display:inline-flex}
+  .tbtn:hover{background:#95c95d}
+  .tally .l b{color:#c9c8c4}
+  #gScore{margin-left:auto}
+}
+body.mvpwin #fx{z-index:80}
+</style>
+<div id="win" hidden role="dialog" aria-modal="true" aria-label="오늘의 MVP"><div class="wbox">
+  <div class="wrays" aria-hidden="true"></div>
+  <div class="wchest" aria-hidden="true">🎁</div>
+  <div class="wsub">♟️ 체스삼총사 · 오늘 6문제</div>
+  <h2 class="wtt">미션 성공!</h2>
+  <div class="wnames"><span style="--c:#f5a3c7">서아</span><span style="--c:#81b64c">건우</span><span style="--c:#4aa3ff">성호</span></div>
+  <p class="wmvp" id="wMvp"></p>
+  <button type="button" id="wX" class="wbtn">최고야! 계속하기</button>
+</div></div>
+<style>
+#win{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 45%,rgba(60,50,10,.75),rgba(0,0,0,.82));animation:wfade .3s ease-out}
+#win[hidden]{display:none}
+@keyframes wfade{from{opacity:0}to{opacity:1}}
+.wbox{position:relative;text-align:center;padding:26px 28px 22px;border-radius:22px;background:linear-gradient(170deg,#3a3450,#262421 70%);border:2px solid #f5c542;box-shadow:0 0 60px rgba(245,197,66,.45),0 20px 50px rgba(0,0,0,.6);max-width:420px;width:100%;overflow:hidden;animation:wzoom .6s cubic-bezier(.2,1.5,.4,1)}
+@keyframes wzoom{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+.wrays{position:absolute;left:50%;top:70px;width:520px;height:520px;margin:-260px 0 0 -260px;background:repeating-conic-gradient(rgba(245,197,66,.16) 0 10deg,transparent 10deg 20deg);animation:wspin 8s linear infinite;pointer-events:none}
+@keyframes wspin{to{transform:rotate(360deg)}}
+.wchest{position:relative;font-size:clamp(52px,12vw,78px);line-height:1;animation:wbounce 1s .5s ease-in-out infinite;filter:drop-shadow(0 0 18px #f5c542)}
+@keyframes wbounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.08)}}
+.wsub{position:relative;margin-top:8px;font-size:13px;color:#c9c6ff;font-weight:700}
+.wtt{position:relative;margin:4px 0 12px;font-size:clamp(30px,8vw,44px);font-weight:800;background:linear-gradient(180deg,#fff6c8,#f5c542 60%,#d9a520);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #6b4f00)}
+.wnames{position:relative;display:flex;justify-content:center;gap:8px}
+.wnames span{background:var(--c);color:#1b1a18;font-weight:800;padding:6px 14px;border-radius:99px;animation:wpop .5s backwards}
+.wnames span:nth-child(1){animation-delay:.7s}.wnames span:nth-child(2){animation-delay:.9s}.wnames span:nth-child(3){animation-delay:1.1s}
+@keyframes wpop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.wmvp{position:relative;margin:14px 0 16px;font-size:15px;color:#f5e6b0;font-weight:700}
+.wbtn{position:relative;background:#f5c542;color:#2a2000;font-size:17px;min-height:48px;padding:0 24px;box-shadow:0 4px 0 #b88a12}
+.wbtn:active{transform:translateY(3px);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.wrays,.wchest{display:none}}
 </style>
 <style>
 /* 데이터 갱신 */
@@ -354,6 +404,7 @@ function load(i,demo){
   const s=side(),pz=P[i],n=(pz.L[0].length+1)/2;
   $("turnI").className="turn "+s;$("turnI").innerHTML=`<span class="pc ${s}k"></span>`;$("turn").textContent=(s==="w"?"백 차례":"흑 차례");$("kind").textContent="· "+(i+1)+"번/"+P.length+"문제 · "+String(pz.mv).split(" · ")[0]+" ("+GAMES[gi].op+")";
   const hn=$("hint");hn.style.display=hintUsed[i]?"block":"none";hn.textContent="힌트: "+pz.h;
+  ginfo();
   $("moves").textContent="";
   msg(pz.t+(n>1?" · 두 수 메이트":"")+(res[i]===null?"":res[i]?" · 맞힌 문제":" · 틀렸던 문제"));
   draw();chips();save();
@@ -432,6 +483,7 @@ function chips(){
     return `<button class="chip ${r===null?"":r?"ok":"no"} ${i===cur?"on":""}" data-i="${i}" aria-label="${i+1}번 ${p.mv} ${r===null?"안 푼 문제":r?"정답":"오답"}">${i+1}${hintUsed[i]?"<small>H</small>":""}</button>`}).join("");
   const ok=res.filter(r=>r===true).length,no=res.filter(r=>r===false).length;
   $("gScore").textContent=Math.round(ok/P.length*100)+"점";
+  tallyUI(ok,no);
 }
 const B=$("board"),mine=sq=>{const p=bd[sq];return p&&(isW(p)===(side()==="w"))};
 B.addEventListener("click",e=>{if(e.detail!==0)return;const b=e.target.closest(".sq");if(b)tap(b.dataset.sq)});
@@ -452,7 +504,7 @@ $("bWrong").addEventListener("click",playWrong);
 $("bHint").addEventListener("click",()=>{hintUsed[cur]=true;$("hint").style.display="block";chips();save()});
 $("bRetry").addEventListener("click",()=>load(cur,false));
 $("bAns").addEventListener("click",()=>{stopDemo();stopReply();clearBad();wr=null;
-  if(res[cur]===null){res[cur]=false}
+  if(res[cur]===null){res[cur]=false;record(false)}
   bd=parse(P[cur].f);$("moves").textContent="";
   P[cur].L[0].forEach((u,k,a)=>{logMove(u);apply(u,k<a.length-1)});step=P[cur].L[0].length;showExp();lock=true;sel=null;draw();
   msg("정답 수순을 보여 줬어요. 이 문제는 오답으로 채점돼요.","no");chips();save();
@@ -473,7 +525,10 @@ let db=null,wq=Promise.resolve(),LOGS=[],unsubMe=null,unsubAll=null,tSel=0,cellS
 function showWho(){[...$("kids").children].forEach(b=>{const on=b.dataset.k===WHO;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
 $("kids").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b||b.dataset.k===WHO)return;
   WHO=b.dataset.k;OWN=WHO;GAMES=DATA[OWN].slice(0,20);stopDemo();loadST();useGame(0);load(cur,true);showWho()});
-function record(ok){if(!db||!WHO||!KN[WHO])return;const d=today(),path="logs/"+WHO+"_"+d,g=GAMES[gi],
+function record(ok){if(!WHO||!KN[WHO])return;
+  try{pushRec(WHO,GAMES[gi].id,cur,!!ok)}catch(e){}
+  if(!db)return;
+  const d=today(),path="logs/"+WHO+"_"+d,g=GAMES[gi],
   item={t:hhmm(),o:OWN,g:g.id,i:cur,q:P[cur].t,ok:!!ok};
   wq=wq.then(async()=>{try{const sn=await db.doc(path).get();const old=sn.exists?sn.data():null;
     const items=old&&Array.isArray(old.items)?old.items.slice(0,500):[];items.push(item);
@@ -482,7 +537,7 @@ function days7(){const a=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d
 function tally(){const m={};KIDS.forEach(([k])=>m[k]={});LOGS.forEach(x=>{if(!x||!m[x.who]||typeof x.date!=="string")return;
   const it=Array.isArray(x.items)?x.items:[];m[x.who][x.date]={n:it.length,ok:it.filter(y=>y&&y.ok===true).length,it}});return m}
 const shade=n=>!n?"#3c3a37":n<4?"#3d5a26":n<8?"#5e8a37":"#81b64c";
-function renderT(){const D=days7(),ds=D.map(dstr),m=tally(),di=6-tSel,dd=ds[di];
+function renderT(){LOGS=teacherLogs();const D=days7(),ds=D.map(dstr),m=tally(),di=6-tSel,dd=ds[di];
   $("dsel").innerHTML="";D.slice().reverse().forEach((d,i)=>{const b=document.createElement("button");b.type="button";
     b.textContent=i===0?"오늘":i===1?"어제":(d.getMonth()+1)+"/"+d.getDate();if(i===tSel)b.className="on";b.onclick=()=>{tSel=i;renderT()};$("dsel").append(b)});
   let tn=0,to=0,act=0;KIDS.forEach(([k])=>{const v=m[k][dd];if(v&&v.n){tn+=v.n;to+=v.ok;act++}});
@@ -507,11 +562,136 @@ function renderT(){const D=days7(),ds=D.map(dstr),m=tally(),di=6-tSel,dd=ds[di];
   (sv?sv.it:[]).slice().reverse().slice(0,30).forEach(y=>{if(!y)return;const r=document.createElement("div");r.className="li";const a=document.createElement("span");a.className="tm";a.textContent=String(y.t||"");
     const o=document.createElement("span");o.className="ox";o.textContent=y.ok?"O":"X";o.style.background=y.ok?"#81b64c":"#c33b2f";const q=document.createElement("span");q.textContent=(KN[y.o]?KN[y.o]+"의 ":"")+String(y.g||"")+"번 · "+String(y.q||"");r.append(a,o,q);lg.append(r)});
 }
-$("tB").addEventListener("click",()=>{$("tview").hidden=false;document.body.style.overflow="hidden";renderT();
-  if(!unsubAll&&db){$("tSt").textContent="기록을 불러오는 중…";const tm=setTimeout(()=>{$("tSt").textContent="기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."},10000);
-    try{unsubAll=db.collection("logs").onSnapshot(qs=>{clearTimeout(tm);LOGS=qs.docs.map(d=>d.data());$("tSt").textContent="실시간으로 업데이트돼요. 기록은 첫 시도 기준이에요.";if(!$("tview").hidden)renderT()},()=>{clearTimeout(tm);$("tSt").textContent="기록을 불러오지 못했어요."})}catch(e){}}});
+$("tB").addEventListener("click",()=>{$("tview").hidden=false;document.body.style.overflow="hidden";
+  $("tSt").textContent="기기 간에 함께 쓰는 기록을 불러오고 있어요 · 채점은 첫 시도 기준이에요";renderT();
+  pull().then(()=>{if(!$("tview").hidden){renderT();if(sOK===false)$("tSt").textContent="지금은 기록 서버에 연결하지 못했어요. 연결되면 바로 채워집니다."}})});
 $("tX").addEventListener("click",()=>{$("tview").hidden=true;document.body.style.overflow=""});
 showWho();
+/* ---- v3.7 · 기기 간 기록 공유 (Firebase Realtime Database) ---- */
+const FB_URL="https://special-timetable-sh-default-rtdb.asia-southeast1.firebasedatabase.app/timetable/chessTrio/v1.json";
+const GIDX={};KIDS.forEach(([k])=>{GIDX[k]={};DATA[k].forEach(g=>{GIDX[k][g.id]=g})});
+let REMOTE={},sOK=null,lastPull=0,pulling=false,sEs=null,sErr=0,sBatch=0;
+const PEND=[];
+const GOAL=6,MVP_KEY="cpz-mvp";
+let mvpShown="";try{mvpShown=localStorage.getItem(MVP_KEY)||""}catch(e){}
+const stGet=k=>{try{const v=JSON.parse(localStorage.getItem("cpz-hub-"+k)||"{}");return v&&typeof v==="object"?v:{}}catch(e){return {}}};
+const stSet=(k,v)=>{try{localStorage.setItem("cpz-hub-"+k,JSON.stringify(v))}catch(e){}};
+function syncLabel(t){const el=$("syncSt");if(el)el.textContent=t}
+function tallyUI(ok,no){const a=$("tOk"),b=$("tNo"),c=$("tLeft");if(!a||!b||!c)return;
+  a.textContent=ok;b.textContent=no;c.textContent=Math.max(0,P.length-ok-no)}
+function ginfo(){const el=$("ginfo");if(!el)return;const g=GAMES[gi];if(!g)return;
+  const nm=(OWNERS.find(o=>o[0]===OWN)||[])[1]||"";
+  el.textContent=String(g.id)+"번 · "+String(g.d||"")+" · "+String(g.tc||"")+" · "+nm+"("+String(g.c||"")+") "+String(g.r||"")+" vs "+String(g.op||"")+" — "+String(g.note||"")}
+function pushRec(k,gid,idx,ok){
+  const g=GIDX[k]&&GIDX[k][gid];if(!g)return;
+  const key=gid+"_"+idx,bucket=(REMOTE[k]=REMOTE[k]||{});
+  const old=bucket[key];
+  if(old&&typeof old==="object"&&old.ok!==undefined)return; /* 이미 공유된 첫 기록이 있어요 */
+  const rec={ok:ok?1:0,at:Date.now(),d:today(),t:hhmm(),g:Number(gid)||gid,i:idx,q:String((g.P[idx]||{}).t||"")};
+  bucket[key]=rec;send({[k]:{[key]:rec}});checkMVP();
+}
+function send(body){
+  let txt="";try{txt=JSON.stringify(body)}catch(e){return}
+  try{fetch(FB_URL,{method:"PATCH",headers:{"Content-Type":"application/json"},body:txt,keepalive:true})
+    .then(r=>{if(!r.ok)throw new Error("http "+r.status);sOK=true;lastPull=Date.now();syncLabel("연결됨 · "+hhmm());return 1})
+    .catch(()=>{PEND.push(txt);sOK=false;syncLabel("오프라인 — 이 기기에 저장해 두고 나중에 올려요")})}
+  catch(e){PEND.push(txt)}
+}
+async function pull(){
+  if(pulling)return sOK!==false;pulling=true;
+  try{
+    const r=await fetch(FB_URL,{cache:"no-store"});
+    if(!r.ok)throw new Error("http "+r.status);
+    const j=await r.json();applyRemote(j||{});
+    sOK=true;lastPull=Date.now();syncLabel("연결됨 · "+hhmm());
+    while(PEND.length){send(JSON.parse(PEND.shift()))}
+    return true;
+  }catch(e){sOK=false;syncLabel("오프라인 — 이 기기에 저장돼요");return false}
+  finally{pulling=false}
+}
+function applyRemote(obj){
+  REMOTE=(obj&&typeof obj==="object")?obj:{};
+  let changed=false;
+  KIDS.forEach(([k])=>{
+    const rk=REMOTE[k];if(!rk||typeof rk!=="object")return;
+    const st=stGet(k);
+    Object.keys(rk).forEach(key=>{
+      const e=rk[key];if(!e||typeof e!=="object")return;
+      const us=key.lastIndexOf("_");if(us<0)return;
+      const gid=key.slice(0,us),idx=+key.slice(us+1),g=GIDX[k]&&GIDX[k][gid];
+      if(!g||!(idx>=0)||idx>=g.P.length)return;
+      const id=k+":"+gid;let slot=st[id];
+      if(!slot||!Array.isArray(slot.r)||slot.r.length!==g.P.length)slot={r:Array(g.P.length).fill(null),h:[],c:0};
+      if(slot.r[idx]===null){slot.r[idx]=(e.ok===1||e.ok===true);changed=true}
+      st[id]=slot;
+    });
+    stSet(k,st);
+  });
+  if(changed&&Array.isArray(res)){
+    loadST();
+    const sv=ST[OWN+":"+GAMES[gi].id];
+    if(sv&&Array.isArray(sv.r)&&sv.r.length===P.length){for(let i=0;i<P.length;i++)if(res[i]===null&&sv.r[i]!==null)res[i]=sv.r[i]}
+    chips();games();
+  }
+  checkMVP();
+}
+function teacherLogs(){
+  const out=[];
+  KIDS.forEach(([k])=>{
+    const rk=REMOTE[k];if(!rk||typeof rk!=="object")return;const by={};
+    Object.keys(rk).forEach(key=>{const e=rk[key];if(!e||typeof e!=="object")return;const d=String(e.d||"");if(!d)return;
+      (by[d]=by[d]||[]).push({t:String(e.t||""),o:k,g:e.g,i:e.i,q:String(e.q||""),ok:!!e.ok,at:+e.at||0})});
+    Object.keys(by).forEach(d=>{by[d].sort((a,b)=>a.at-b.at);out.push({who:k,date:d,items:by[d]})})
+  });
+  return out.some(x=>x.items&&x.items.length)?out:LOGS;
+}
+function stream(){
+  try{
+    if(!("EventSource" in window))return;
+    const es=new EventSource(FB_URL);sEs=es;
+    const bump=()=>{clearTimeout(sBatch);sBatch=setTimeout(()=>{pull()},250)};
+    es.addEventListener("put",bump);es.addEventListener("patch",bump);
+    es.onopen=()=>{sErr=0};
+    es.onerror=()=>{if(++sErr>3){try{es.close()}catch(e){};sEs=null}}
+  }catch(e){}
+}
+function mvpCounts(){const t0=today(),c={};KIDS.forEach(([k])=>{c[k]=0});
+  KIDS.forEach(([k])=>{const rk=REMOTE[k]||{};Object.keys(rk).forEach(key=>{const e=rk[key];if(e&&e.d===t0&&(e.ok===1||e.ok===true))c[k]++})});return c}
+function checkMVP(){
+  const t0=today();if(mvpShown===t0)return;
+  const c=mvpCounts(),tot=KIDS.reduce((s,[k])=>s+c[k],0);if(tot<GOAL)return;
+  if(!$("win").hidden)return;
+  mvpShown=t0;try{localStorage.setItem(MVP_KEY,t0)}catch(e){}
+  const mx=Math.max(...KIDS.map(([k])=>c[k])),win=KIDS.find(([k])=>c[k]===mx)||KIDS[0];
+  winShow(win[1],mx);
+}
+function fanfare(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();const A=actx;
+  const N=n=>{const m={C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11},x=n.match(/^([A-G]#?)(\d)$/);return 440*Math.pow(2,(m[x[1]]+(+x[2]+1)*12-69)/12)};
+  const NB=A.createBuffer(1,A.sampleRate,A.sampleRate),nd=NB.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const M=A.createGain();M.gain.value=.45;const dl=A.createDelay(),fb=A.createGain(),w=A.createGain();dl.delayTime.value=.11;fb.gain.value=.25;w.gain.value=.2;M.connect(A.destination);M.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(w);w.connect(A.destination);
+  const tone=(f,t,d,v,ty,lp)=>{const o=A.createOscillator(),g=A.createGain(),fl=A.createBiquadFilter();o.type=ty;o.frequency.value=f;fl.type="lowpass";fl.frequency.value=lp||3500;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(v*.5,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(g);g.connect(M);o.start(t);o.stop(t+d+.05)};
+  const kick=(t,v)=>{const o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.2);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g);g.connect(M);o.start(t);o.stop(t+.3)};
+  const cym=(t,v,d)=>{const sr=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();sr.buffer=NB;f.type="highpass";f.frequency.value=5000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);sr.connect(f);f.connect(g);g.connect(M);sr.start(t);sr.stop(t+d+.05)};
+  const t=A.currentTime+.08,u=.16,seq=[["D5",1],["D#5",1],["E5",1],["C6",2],["E5",1],["C6",2],["E5",1],["C6",4],[0,1],["C6",1],["D6",1],["D#6",1],["E6",1],["C6",1],["D6",1],["E6",2],["B5",1],["D6",2]];
+  let e=t;seq.forEach(([n,l])=>{if(n){tone(N(n),e,l*u*.95+.05,.16,"triangle");tone(N(n),e,l*u*.95+.05,.03,"square")}e+=l*u});
+  const bs=["C3","G3","E3","G3"];for(let x=t+u*3,i=0;x<e-.01;x+=u*2,i++){tone(N(bs[i%4]),x,u*.9,.12,"triangle");tone(N(i%2?"E4":"G4"),x+u,u*.6,.05,"triangle");tone(N("C5"),x+u,u*.6,.04,"triangle")}
+  ["C5","E5","G5","C6"].forEach(n=>{tone(N(n),e,1.4,.06,"sawtooth",2800);tone(N(n),e,1.4,.05,"triangle")});tone(N("C3"),e,1.4,.14,"triangle");kick(e,.9);cym(e,.3,1.2);
+  ["C7","E7","G7","C8"].forEach((n,i)=>tone(N(n)/2,e+.15+i*.08,.8,.04,"sine",9000))}catch(err){}}
+let winT=0;
+function winShow(mvp,n){const w=$("win");if(!w)return;
+  $("wMvp").textContent="👑 오늘의 MVP · "+mvp+" ("+n+"문제 정답)";
+  w.hidden=false;document.body.classList.add("mvpwin");fanfare();
+  try{confetti(true);[700,1500,2400].forEach(t=>setTimeout(()=>confetti(true),t))}catch(e){}
+  clearTimeout(winT);winT=setTimeout(closeWin,9000);try{$("wX").focus()}catch(e){}}
+function closeWin(){const w=$("win");if(!w)return;clearTimeout(winT);w.hidden=true;document.body.classList.remove("mvpwin")}
+$("wX").addEventListener("click",closeWin);
+$("win").addEventListener("click",e=>{if(e.target.id==="win")closeWin()});
+syncLabel("연결 중…");pull();stream();
+setInterval(()=>{if(document.visibilityState!=="hidden")pull()},45000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastPull>8000)pull()});
+window.addEventListener("focus",()=>{if(Date.now()-lastPull>8000)pull()});
+window.addEventListener("online",()=>pull());
 (async()=>{try{if(!window.claude||!claude.use)return;
   db=await claude.use("db");const u=await claude.use("user");
   if(u&&await u.isOwner().catch(()=>false))$("tB").hidden=false;
